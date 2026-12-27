@@ -429,7 +429,7 @@ dialog .feldname, dialog .filter { margin-top: 0.75rem; }
   font-weight: 700;
 }
 
-.zurueck, .jacke {
+.zurueck, .dazu button {
   border: 0;
   background: none;
   color: var(--akzent);
@@ -445,8 +445,6 @@ dialog .feldname, dialog .filter { margin-top: 0.75rem; }
 }
 
 .zurueck:disabled { opacity: 0.5; }
-
-.jacke { display: block; width: 100%; }
 
 .reihe {
   position: relative;
@@ -520,7 +518,7 @@ dialog .feldname, dialog .filter { margin-top: 0.75rem; }
 .nebeneinander { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .nebeneinander button { flex: 1; }
 
-/* wie angezogen: links Oberteil über Unterteil (oder das Kleid), rechts Jacke und Schuhe */
+/* wie angezogen: links Oberteil über Unterteil (oder das Kleid), rechts Jacke, Accessoire und Schuhe */
 .outfit-vorschau {
   isolation: isolate; /* sonst rutscht das Oberteil beim Scrollen über die Leisten unten */
   display: grid;
@@ -531,7 +529,7 @@ dialog .feldname, dialog .filter { margin-top: 0.75rem; }
   background: var(--kachel);
 }
 
-.outfit-vorschau:has([data-art="Jacke"], [data-art="Schuhe"]) { grid-template-columns: 3fr 2fr; }
+.outfit-vorschau:has([data-art="Jacke"], [data-art="Schuhe"], [data-art="Accessoire"]) { grid-template-columns: 3fr 2fr; }
 
 .outfit-vorschau img {
   grid-area: 1 / 1 / -1;
@@ -546,6 +544,12 @@ dialog .feldname, dialog .filter { margin-top: 0.75rem; }
 .outfit-vorschau [data-art="Unterteil"] { grid-row: 10 / -1; object-position: top; }
 .outfit-vorschau [data-art="Jacke"] { grid-area: 1 / 2 / 13; }
 .outfit-vorschau [data-art="Schuhe"] { grid-area: 13 / 2 / -1; }
+/* das Accessoire nimmt rechts den freien Platz; sind alle drei da, rücken sie zusammen */
+.outfit-vorschau [data-art="Accessoire"] { grid-area: 1 / 2 / 13; }
+.outfit-vorschau:has([data-art="Jacke"]) [data-art="Accessoire"] { grid-area: 13 / 2 / -1; }
+.outfit-vorschau:has([data-art="Jacke"]):has([data-art="Schuhe"]):has([data-art="Accessoire"]) [data-art="Jacke"] { grid-area: 1 / 2 / 9; }
+.outfit-vorschau:has([data-art="Jacke"]):has([data-art="Schuhe"]) [data-art="Accessoire"] { grid-area: 10 / 2 / 15; }
+.outfit-vorschau:has([data-art="Jacke"]):has([data-art="Schuhe"]):has([data-art="Accessoire"]) [data-art="Schuhe"] { grid-area: 16 / 2 / -1; }
 
 .abstand { margin-top: 1rem; }
 

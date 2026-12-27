@@ -1,7 +1,9 @@
 // Benutzte Namen nie ändern, sonst passen gespeicherte Sachen und Sicherungen nicht mehr.
 // Neue Anlässe und Farben gehen (Farbe auch im Test ergänzen), „wert“ ist frei.
 // Eine neue Art braucht mehr: auch das Würfeln und das Kombinieren müssen sie kennen.
-export const ARTEN = ['Oberteil', 'Unterteil', 'Kleid', 'Jacke', 'Schuhe'];
+export const ARTEN = ['Oberteil', 'Unterteil', 'Kleid', 'Jacke', 'Schuhe', 'Accessoire'];
+// gehören nur zum Outfit, wenn man sie beim Kombinieren dazunimmt
+export const AUF_WUNSCH = ['Jacke', 'Accessoire'];
 export const ANLAESSE = ['Alltag', 'Arbeit', 'Ausgehen', 'Sport', 'Festlich'];
 // das erste gilt für Teile, bei denen noch nichts gewählt wurde
 export const JAHRESZEITEN = ['Ganzjährig', 'Sommer', 'Winter'];
@@ -54,7 +56,7 @@ export function passendeGroesse(breite, hoehe, max = 800) {
 
 // eingefroren, weil alle dieselbe Vorlage benutzen
 export const LEERE_KOMBI = Object.freeze(
-  { Oberteil: null, Unterteil: null, Kleid: null, Jacke: null, Schuhe: null });
+  { Oberteil: null, Unterteil: null, Kleid: null, Jacke: null, Schuhe: null, Accessoire: null });
 
 // zufall() liegt ab 0 und unter 1: mal Länge und abgerundet ergibt eine Stelle in der Liste
 export function zufaelligesTeil(liste, zufall) {
@@ -83,7 +85,7 @@ function ziehe(liste, zufall) {
   return liste.length ? zufaelligesTeil(liste, zufall).id : null;
 }
 
-function einWurf(teile, bisher, fest, mitJacke, zufall, jahreszeit) {
+function einWurf(teile, bisher, fest, dazu, zufall, jahreszeit) {
   const vonArt = (...arten) => nachJahreszeit(teile.filter((teil) => arten.includes(teil.art)), jahreszeit);
   // ein inzwischen gelöschtes oder umgeändertes Teil gilt nicht als festgehalten
   const gehalten = (art) =>
@@ -91,7 +93,7 @@ function einWurf(teile, bisher, fest, mitJacke, zufall, jahreszeit) {
   const waehle = (art) => gehalten(art) ?? ziehe(vonArt(art), zufall);
 
   const kombi = { ...LEERE_KOMBI, Schuhe: waehle('Schuhe') };
-  if (mitJacke) kombi.Jacke = waehle('Jacke');
+  for (const art of dazu) kombi[art] = waehle(art);
 
   if (gehalten('Kleid')) {
     kombi.Kleid = gehalten('Kleid');
@@ -113,9 +115,9 @@ function einWurf(teile, bisher, fest, mitJacke, zufall, jahreszeit) {
   return kombi;
 }
 
-// fest enthält die Arten, die so bleiben sollen wie in bisher
-export function wuerfle(teile, bisher, fest, mitJacke, zufall = Math.random, jahreszeit = jetzigeJahreszeit()) {
-  const wurf = () => einWurf(teile, bisher, fest, mitJacke, zufall, jahreszeit);
+// fest enthält die Arten, die so bleiben sollen wie in bisher, dazu die gewünschten aus AUF_WUNSCH
+export function wuerfle(teile, bisher, fest, dazu, zufall = Math.random, jahreszeit = jetzigeJahreszeit()) {
+  const wurf = () => einWurf(teile, bisher, fest, dazu, zufall, jahreszeit);
   let kombi = wurf();
   // höchstens 50 neue Versuche: vielleicht gibt es nur diese eine Kombination
   for (let i = 0; i < 50 && ARTEN.every((art) => kombi[art] === bisher[art]); i++) {

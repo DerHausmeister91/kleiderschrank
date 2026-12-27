@@ -43,7 +43,7 @@ function baueUebersicht(app) {
         <div class="outfit-vorschau gross-outfit"></div>
         <label class="feldname abstand" for="gewaehlt-name">Name (freiwillig)</label>
         <input type="text" id="gewaehlt-name" maxlength="40" autocomplete="off">
-        <fieldset id="gewaehlt-anlaesse"><legend>Wofür?</legend><div class="chips"></div></fieldset>
+        <fieldset id="gewaehlt-anlaesse"><legend>Wofür? (mehrere möglich)</legend><div class="chips"></div></fieldset>
         <div class="knoepfe">
           <button type="button" class="haupt" id="outfit-aendern">Ändern</button>
           <div class="paar">

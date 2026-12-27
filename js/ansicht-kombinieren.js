@@ -1,17 +1,18 @@
-import { ANLAESSE, ARTEN, LEERE_KOMBI, wuerfle, kannSpeichern, zufaelligesTeil, filtereTeile, kuerzeName,
+import { ANLAESSE, ARTEN, AUF_WUNSCH, LEERE_KOMBI, wuerfle, kannSpeichern, zufaelligesTeil, filtereTeile, kuerzeName,
   nachJahreszeit, jetzigeJahreszeit } from './logik.js';
 import { speichereOutfit } from './speicher.js';
 import { zeigeNeues } from './ansicht-outfits.js';
 import { SPEICHERFEHLER, baueChip, baueOutfitBilder } from './bausteine.js';
 
 // Reihenfolge auf dem Bildschirm, so stehen die Teile auch im Outfit
-const REIHEN = ['Kleid', 'Oberteil', 'Unterteil', 'Schuhe', 'Jacke'];
+const REIHEN = ['Kleid', 'Oberteil', 'Unterteil', 'Schuhe', 'Jacke', 'Accessoire'];
 
 const TEXTE = {
   Oberteil: { voriges: 'Voriges Oberteil', naechstes: 'Nächstes Oberteil', leer: 'Noch kein Oberteil im Schrank' },
   Unterteil: { voriges: 'Voriges Unterteil', naechstes: 'Nächstes Unterteil', leer: 'Noch kein Unterteil im Schrank' },
   Kleid: { voriges: 'Voriges Kleid', naechstes: 'Nächstes Kleid', leer: 'Noch kein Kleid im Schrank' },
   Jacke: { voriges: 'Vorige Jacke', naechstes: 'Nächste Jacke', leer: 'Noch keine Jacke im Schrank' },
+  Accessoire: { voriges: 'Voriges Accessoire', naechstes: 'Nächstes Accessoire', leer: 'Noch kein Accessoire im Schrank' },
   Schuhe: { voriges: 'Vorige Schuhe', naechstes: 'Nächste Schuhe', leer: 'Noch keine Schuhe im Schrank' },
 };
 
@@ -38,7 +39,7 @@ function baueAnsicht(app, teilId) {
         <button type="button" data-kleid="ja">Kleid</button>
       </div>
       <div class="reihen"></div>
-      <button type="button" class="jacke"></button>
+      <div class="nebeneinander dazu"></div>
       <p class="fehler" role="alert"></p>
       <div class="nebeneinander">
         <button type="button" class="neben" id="weiter">Speichern</button>
@@ -50,14 +51,14 @@ function baueAnsicht(app, teilId) {
   const finde = (auswahlText) => element.querySelector(auswahlText);
   const auswahl = finde('#auswahl');
   const umschalter = finde('.umschalter');
-  const jackenKnopf = finde('.jacke');
+  const dazuKnoepfe = finde('.dazu');
   const weiter = finde('#weiter');
   const ansage = finde('[role="status"]');
   const fehlerText = finde('.fehler');
 
   let kombi = { ...LEERE_KOMBI };
   const fest = new Set(); // Arten, die beim Würfeln bleiben
-  let mitJacke = false;
+  const dazu = new Set(); // eingeblendete Arten aus AUF_WUNSCH
   let ansageUhr;
   let geaendertBeimSpeichern = false;
 
@@ -70,7 +71,7 @@ function baueAnsicht(app, teilId) {
   // Ob „Kleid“ oder „Zweiteilig“, ergibt sich allein daraus, ob ein Kleid gewählt ist
   const sichtbareArten = () => REIHEN.filter((art) =>
     art === 'Kleid' ? kombi.Kleid
-      : art === 'Jacke' ? mitJacke
+      : AUF_WUNSCH.includes(art) ? dazu.has(art)
         : art === 'Schuhe' || !kombi.Kleid);
   const gewaehlteIds = () => REIHEN.map((art) => kombi[art]).filter(Boolean);
 
@@ -103,7 +104,10 @@ function baueAnsicht(app, teilId) {
     for (const knopf of umschalter.children) {
       knopf.setAttribute('aria-pressed', Boolean(knopf.dataset.kleid) === Boolean(kombi.Kleid));
     }
-    jackenKnopf.textContent = mitJacke ? 'Jacke weg' : '+ Jacke dazu';
+    for (const knopf of dazuKnoepfe.children) {
+      const { art } = knopf.dataset;
+      knopf.textContent = dazu.has(art) ? `${art} weg` : `+ ${art} dazu`;
+    }
     weiter.disabled = !kannSpeichern(kombi, app.teile);
   }
 
@@ -118,7 +122,7 @@ function baueAnsicht(app, teilId) {
   }
 
   function wuerfeln() {
-    const neu = wuerfle(app.teile, kombi, fest, mitJacke);
+    const neu = wuerfle(app.teile, kombi, fest, dazu);
     const gleich = ARTEN.every((art) => neu[art] === kombi[art]);
     kombi = neu;
     zeichne();
@@ -163,13 +167,22 @@ function baueAnsicht(app, teilId) {
     sageAn();
   });
 
-  jackenKnopf.addEventListener('click', () => {
-    mitJacke = !mitJacke;
-    if (mitJacke) kombi = { ...kombi, Jacke: zufallsId('Jacke') };
-    else leere('Jacke');
-    zeichne();
-    sageAn();
-  });
+  for (const art of AUF_WUNSCH) {
+    const knopf = document.createElement('button');
+    knopf.type = 'button';
+    knopf.dataset.art = art;
+    knopf.addEventListener('click', () => {
+      if (dazu.delete(art)) {
+        leere(art);
+      } else {
+        dazu.add(art);
+        kombi = { ...kombi, [art]: zufallsId(art) };
+      }
+      zeichne();
+      sageAn();
+    });
+    dazuKnoepfe.append(knopf);
+  }
 
   finde('#wuerfeln').addEventListener('click', wuerfeln);
 
@@ -213,9 +226,9 @@ function baueAnsicht(app, teilId) {
   if (start) {
     kombi[start.art] = start.id;
     fest.add(start.art);
-    mitJacke = start.art === 'Jacke';
+    if (AUF_WUNSCH.includes(start.art)) dazu.add(start.art);
   }
-  kombi = wuerfle(app.teile, kombi, fest, mitJacke);
+  kombi = wuerfle(app.teile, kombi, fest, dazu);
   zeichne();
   sageAn();
 
@@ -300,7 +313,7 @@ function baueSpeicherSchritt(app, teileIds, nachFehler) {
   // fester Text ohne Daten
   element.innerHTML = `
     <div class="outfit-vorschau"></div>
-    <fieldset><legend>Wofür?</legend><div class="chips"></div></fieldset>
+    <fieldset><legend>Wofür? (mehrere möglich)</legend><div class="chips"></div></fieldset>
     <label class="feldname abstand" for="outfit-name">Name (freiwillig)</label>
     <input type="text" id="outfit-name" maxlength="40" autocomplete="off">
     <p class="fehler" role="alert"></p>

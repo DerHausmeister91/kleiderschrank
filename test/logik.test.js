@@ -47,35 +47,35 @@ const nichts = new Set();
 const oft = (fn) => Array.from({ length: 200 }, fn);
 
 test('leerer Schrank stürzt nicht ab', () => {
-  assert.deepEqual(wuerfle([], LEERE_KOMBI, nichts, true), LEERE_KOMBI);
+  assert.deepEqual(wuerfle([], LEERE_KOMBI, nichts, ['Jacke']), LEERE_KOMBI);
 });
 test('Kleid ersetzt Ober- und Unterteil, beides kommt vor', () => {
-  const k = oft(() => wuerfle([o1, u1, k1, s1], LEERE_KOMBI, nichts, false));
+  const k = oft(() => wuerfle([o1, u1, k1, s1], LEERE_KOMBI, nichts, []));
   assert.ok(k.every((x) => (x.Kleid ? !x.Oberteil && !x.Unterteil : x.Oberteil && x.Unterteil)));
   assert.ok(k.some((x) => x.Kleid) && k.some((x) => x.Oberteil));
 });
 test('ohne Unterteile nur Kleider', () => {
-  assert.ok(oft(() => wuerfle([o1, k1], LEERE_KOMBI, nichts, false)).every((x) => x.Kleid === 'k1'));
+  assert.ok(oft(() => wuerfle([o1, k1], LEERE_KOMBI, nichts, [])).every((x) => x.Kleid === 'k1'));
 });
 test('ohne Unterteile und Kleider bleibt das Oberteil allein', () => {
-  assert.deepEqual(wuerfle([o1], LEERE_KOMBI, nichts, false), { ...LEERE_KOMBI, Oberteil: 'o1' });
+  assert.deepEqual(wuerfle([o1], LEERE_KOMBI, nichts, []), { ...LEERE_KOMBI, Oberteil: 'o1' });
 });
 test('Festgehaltenes bleibt', () => {
   const mitHose = { ...LEERE_KOMBI, Unterteil: 'u1' };
-  assert.ok(oft(() => wuerfle([o1, o2, u1, k1], mitHose, new Set(['Unterteil']), false))
+  assert.ok(oft(() => wuerfle([o1, o2, u1, k1], mitHose, new Set(['Unterteil']), []))
     .every((x) => x.Unterteil === 'u1' && x.Oberteil && !x.Kleid));
   const mitKleid = { ...LEERE_KOMBI, Kleid: 'k1' };
-  assert.ok(oft(() => wuerfle([o1, u1, k1, s1], mitKleid, new Set(['Kleid']), false))
+  assert.ok(oft(() => wuerfle([o1, u1, k1, s1], mitKleid, new Set(['Kleid']), []))
     .every((x) => x.Kleid === 'k1' && !x.Oberteil && x.Schuhe === 's1'));
 });
 test('Jacke nur auf Wunsch', () => {
-  assert.equal(wuerfle([o1, u1, j1], LEERE_KOMBI, nichts, false).Jacke, null);
-  assert.equal(wuerfle([o1, u1, j1], LEERE_KOMBI, nichts, true).Jacke, 'j1');
+  assert.equal(wuerfle([o1, u1, j1], LEERE_KOMBI, nichts, []).Jacke, null);
+  assert.equal(wuerfle([o1, u1, j1], LEERE_KOMBI, nichts, ['Jacke']).Jacke, 'j1');
 });
 test('nicht zweimal dieselbe Kombination', () => {
-  let k = wuerfle([o1, o2, u1], LEERE_KOMBI, nichts, false);
+  let k = wuerfle([o1, o2, u1], LEERE_KOMBI, nichts, []);
   for (let i = 0; i < 200; i++) {
-    const neu = wuerfle([o1, o2, u1], k, nichts, false);
+    const neu = wuerfle([o1, o2, u1], k, nichts, []);
     assert.notDeepEqual(neu, k);
     k = neu;
   }
@@ -92,33 +92,42 @@ test('Kleid ist auch ohne Jacke speicherbar', () => {
 });
 test('festgehaltenes Oberteil bekommt ein Unterteil', () => {
   const bisher = { ...LEERE_KOMBI, Oberteil: 'o1' };
-  assert.deepEqual(wuerfle([o1, u1, k1], bisher, new Set(['Oberteil']), false),
+  assert.deepEqual(wuerfle([o1, u1, k1], bisher, new Set(['Oberteil']), []),
     { ...LEERE_KOMBI, Oberteil: 'o1', Unterteil: 'u1' });
 });
 test('gelöschtes oder leeres Festgehaltenes zählt nicht', () => {
   const bisher = { ...LEERE_KOMBI, Kleid: 'weg' };
-  assert.deepEqual(wuerfle([o1, u1], bisher, new Set(['Kleid', 'Schuhe']), false),
+  assert.deepEqual(wuerfle([o1, u1], bisher, new Set(['Kleid', 'Schuhe']), []),
     { ...LEERE_KOMBI, Oberteil: 'o1', Unterteil: 'u1' });
 });
 test('festgehaltene Jacke bleibt, aber nur wenn eingeblendet', () => {
   const teileMitJacken = [o1, u1, j1, { id: 'j2', art: 'Jacke' }];
   const bisher = { ...LEERE_KOMBI, Jacke: 'j1' };
   const fest = new Set(['Jacke']);
-  assert.ok(oft(() => wuerfle(teileMitJacken, bisher, fest, true)).every((x) => x.Jacke === 'j1'));
-  assert.equal(wuerfle(teileMitJacken, bisher, fest, false).Jacke, null);
+  assert.ok(oft(() => wuerfle(teileMitJacken, bisher, fest, ['Jacke'])).every((x) => x.Jacke === 'j1'));
+  assert.equal(wuerfle(teileMitJacken, bisher, fest, []).Jacke, null);
+});
+test('Accessoire nur auf Wunsch, auch zusammen mit einer Jacke', () => {
+  const schrank = [o1, u1, j1, { id: 'a1', art: 'Accessoire' }];
+  const mit = (dazu) => wuerfle(schrank, LEERE_KOMBI, nichts, dazu);
+  assert.equal(mit([]).Accessoire, null);
+  assert.deepEqual(mit(new Set(['Jacke', 'Accessoire'])),
+    { ...LEERE_KOMBI, Oberteil: 'o1', Unterteil: 'u1', Jacke: 'j1', Accessoire: 'a1' });
+  assert.ok(istGueltigesOutfit(['Oberteil', 'Unterteil', 'Accessoire']));
+  assert.ok(!istGueltigesOutfit(['Accessoire']));
 });
 test('gezogen wird mit dem übergebenen Zufall', () => {
-  assert.equal(wuerfle([o1, o2, u1], LEERE_KOMBI, nichts, false, () => 0.99).Oberteil, 'o2');
+  assert.equal(wuerfle([o1, o2, u1], LEERE_KOMBI, nichts, [], () => 0.99).Oberteil, 'o2');
 });
 test('gibt es nur eine Kombination, kommt sie wieder', () => {
   const bisher = { ...LEERE_KOMBI, Oberteil: 'o1', Unterteil: 'u1' };
-  const neu = wuerfle([o1, u1], bisher, nichts, false);
+  const neu = wuerfle([o1, u1], bisher, nichts, []);
   assert.deepEqual(neu, bisher);
   assert.notEqual(neu, bisher);
 });
 test('LEERE_KOMBI bleibt unverändert', () => {
   assert.ok(Object.isFrozen(LEERE_KOMBI));
-  assert.notEqual(wuerfle([], LEERE_KOMBI, nichts, false), LEERE_KOMBI);
+  assert.notEqual(wuerfle([], LEERE_KOMBI, nichts, []), LEERE_KOMBI);
 });
 test('zufälliges Teil: jede Stelle der Liste kann drankommen', () => {
   const liste = ['a', 'b', 'c'];
@@ -127,20 +136,20 @@ test('zufälliges Teil: jede Stelle der Liste kann drankommen', () => {
   assert.equal(zufaelligesTeil(liste, () => 0.99), 'c');
 });
 test('ohne Oberteile und Kleider kommt trotzdem ein Unterteil', () => {
-  assert.deepEqual(wuerfle([u1], LEERE_KOMBI, nichts, false), { ...LEERE_KOMBI, Unterteil: 'u1' });
-  assert.deepEqual(wuerfle([u1, s1], LEERE_KOMBI, nichts, false),
+  assert.deepEqual(wuerfle([u1], LEERE_KOMBI, nichts, []), { ...LEERE_KOMBI, Unterteil: 'u1' });
+  assert.deepEqual(wuerfle([u1, s1], LEERE_KOMBI, nichts, []),
     { ...LEERE_KOMBI, Unterteil: 'u1', Schuhe: 's1' });
 });
 test('Festgehaltenes zählt nur, wenn das Teil noch diese Art hat', () => {
   // o1 wurde nachträglich geändert und ist kein Unterteil
   const bisher = { ...LEERE_KOMBI, Unterteil: 'o1' };
-  const neu = wuerfle([o1, u1], bisher, new Set(['Unterteil']), false);
+  const neu = wuerfle([o1, u1], bisher, new Set(['Unterteil']), []);
   assert.equal(neu.Unterteil, 'u1');
 });
 test('festgehaltene Schuhe bleiben auch bei mehreren Paaren', () => {
   const paare = [o1, u1, s1, { id: 's2', art: 'Schuhe' }, { id: 's3', art: 'Schuhe' }];
   const bisher = { ...LEERE_KOMBI, Schuhe: 's2' };
-  assert.ok(oft(() => wuerfle(paare, bisher, new Set(['Schuhe']), false))
+  assert.ok(oft(() => wuerfle(paare, bisher, new Set(['Schuhe']), []))
     .every((x) => x.Schuhe === 's2'));
 });
 test('Outfits nach Anlass: neueste zuerst, die Liste bleibt unverändert', () => {
@@ -175,7 +184,7 @@ test('Jahreszeit nach Monat', () => {
 const sommer = (teil) => ({ ...teil, jahreszeit: 'Sommer' });
 const winter = (teil) => ({ ...teil, jahreszeit: 'Winter' });
 const wurf = (teile, jahreszeit, fest = nichts, bisher = LEERE_KOMBI) =>
-  oft(() => wuerfle(teile, bisher, fest, true, Math.random, jahreszeit));
+  oft(() => wuerfle(teile, bisher, fest, ['Jacke'], Math.random, jahreszeit));
 
 test('nach Jahreszeit: ohne die andere, aber nie leer', () => {
   const liste = [winter(o1), sommer(o2), u1];
