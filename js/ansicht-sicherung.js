@@ -9,7 +9,7 @@ const TEILEN_FEHLER = 'Die Sicherung wurde nicht gespeichert. Tippe noch einmal 
 const EINLESEN_FEHLER = 'Einlesen hat nicht geklappt. Es ist noch alles da.';
 const DATEI_FEHLER = 'Die Datei konnte nicht gelesen werden. Versuche es noch einmal.';
 const GEAENDERT = 'Dein Schrank hat sich geändert. Bereite die Sicherung noch einmal vor.';
-const KEIN_FOTO = 'Keine Sicherung: Kein Foto in deinem Schrank ist lesbar.';
+const KEIN_TEIL = 'Keine Sicherung: Kein Teil in deinem Schrank ist vollständig lesbar.';
 
 const zahl = (anzahl, eins, viele) => `${anzahl} ${anzahl === 1 ? eins : viele}`;
 const inhaltText = (teile, outfits) =>
@@ -26,8 +26,8 @@ function fehltText(teile, outfitAnzahl) {
     const namen = teile.slice(0, 5).map((teil) => `${teil.art}, ${teil.farbe}`).join('; ')
       + (teile.length > 5 ? ` und ${teile.length - 5} weitere` : '');
     saetze.push(teile.length === 1
-      ? `1 Teil ist nicht dabei, weil sein Foto nicht lesbar ist: ${namen}.`
-      : `${teile.length} Teile sind nicht dabei, weil ihre Fotos nicht lesbar sind: ${namen}.`, abhilfe(teile.length));
+      ? `1 Teil ist nicht dabei, weil Foto, Art oder Farbe nicht lesbar ist: ${namen}.`
+      : `${teile.length} Teile sind nicht dabei, weil Foto, Art oder Farbe nicht lesbar ist: ${namen}.`, abhilfe(teile.length));
   }
   if (outfitAnzahl) {
     saetze.push(outfitAnzahl === 1
@@ -173,20 +173,14 @@ export function baueSicherung(app) {
     let fertig;
     let fehlendeTeile;
     let fehlendeOutfits;
-    let keinFoto;
     try {
       await atemPause();
       // Kopien: ein Speichern im Hintergrund ändert sonst die Listen mitten in der Arbeit
       const teile = [...app.teile];
       const outfits = [...app.outfits];
-      const anzahl = outfits.length;
       fertig = await erstelleSicherung(teile, outfits);
-      // nichts herausgeben, was sich später nicht einlesen lässt; die Bilder sind schon geprüft
-      const inhalt = pruefeSicherung(await fertig.text());
-      const dabei = new Set(inhalt.teile.map((teil) => teil.id));
-      fehlendeTeile = teile.filter((teil) => !dabei.has(teil.id));
-      fehlendeOutfits = anzahl - inhalt.outfits.length;
-      keinFoto = inhalt.teile.length === 0;
+      fehlendeTeile = teile.filter((teil) => !fertig.teilIds.has(teil.id));
+      fehlendeOutfits = outfits.length - fertig.outfitAnzahl;
     } catch {
       beende();
       zeigeFehler(VORBEREITEN_FEHLER, vorbereiten);
@@ -198,11 +192,11 @@ export function baueSicherung(app) {
       vorbereiten.focus();
       return;
     }
-    if (keinFoto) {
-      zeigeFehler(`${KEIN_FOTO} ${abhilfe(fehlendeTeile.length)}`, vorbereiten);
+    if (fertig.teilIds.size === 0) {
+      zeigeFehler(`${KEIN_TEIL} ${abhilfe(fehlendeTeile.length)}`, vorbereiten);
       return;
     }
-    datei = fertig;
+    datei = fertig.datei;
     pruefe();
     stand.textContent = 'Sicherung ist vorbereitet.';
     fehlt.textContent = fehltText(fehlendeTeile, fehlendeOutfits);

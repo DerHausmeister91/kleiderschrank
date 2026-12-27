@@ -43,21 +43,31 @@ function alsDataUrl(bytes) {
   return FOTO_ANFANG + btoa(zeichen);
 }
 
+// Dieselbe Regel beim Erstellen und beim Einlesen. Merkt sich das Teil in artVonId.
+// Sicherungen von früher kennen noch keine Jahreszeit
+function pruefeTeil({ id, art, farbe, jahreszeit = JAHRESZEITEN[0], foto }, artVonId) {
+  verlange(istText(id) && !artVonId.has(id) && ARTEN.includes(art) && FARBNAMEN.includes(farbe)
+    && JAHRESZEITEN.includes(jahreszeit)
+    && typeof foto === 'string' && foto.startsWith(FOTO_ANFANG) && foto.length > FOTO_ANFANG.length);
+  artVonId.set(id, art);
+  return { id, art, farbe, jahreszeit, foto };
+}
+
+// Gibt auch zurück, was in der Datei steckt: der Dialog nennt, was fehlt
 export async function erstelleSicherung(teile, outfits) {
-  const mitText = [];
-  // nacheinander, das schont den Speicher des iPhones
-  for (const { id, art, farbe, jahreszeit, foto } of teile) {
-    let bytes;
+  const stuecke = [];
+  const artVonId = new Map();
+  // nacheinander und jedes Teil gleich als fertiges Stück der Datei, das schont den Speicher des iPhones
+  for (const teil of teile) {
     try {
-      bytes = new Uint8Array(await foto.arrayBuffer());
+      const bytes = new Uint8Array(await teil.foto.arrayBuffer());
       await pruefeBild(alsPng(bytes));
+      const text = JSON.stringify(pruefeTeil({ ...teil, foto: alsDataUrl(bytes) }, artVonId));
+      stuecke.push(stuecke.length ? ',' : '', new Blob([text]));
     } catch {
-      // ein kaputtes Foto darf nicht die ganze Sicherung verhindern; der Dialog nennt das Teil
-      continue;
+      // ein kaputtes Teil darf nicht die ganze Sicherung verhindern
     }
-    mitText.push({ id, art, farbe, jahreszeit, foto: alsDataUrl(bytes) });
   }
-  const artVonId = new Map(mitText.map((teil) => [teil.id, teil.art]));
   // ungültige Outfits bleiben weg, sonst ließe sich die ganze Datei nicht einlesen
   const gueltige = outfits
     .map((outfit) => (typeof outfit.name === 'string' ? { ...outfit, name: kuerzeName(outfit.name) } : outfit))
@@ -68,8 +78,12 @@ export async function erstelleSicherung(teile, outfits) {
   const zwei = (zahl) => String(zahl).padStart(2, '0');
   // das Datum in deiner Zeitzone, nicht in Weltzeit
   const tag = `${jetzt.getFullYear()}-${zwei(jetzt.getMonth() + 1)}-${zwei(jetzt.getDate())}`;
-  const inhalt = { format: 'kleiderschrank', version: 1, erstellt: jetzt.getTime(), teile: mitText, outfits: gueltige };
-  return new File([JSON.stringify(inhalt)], `kleiderschrank-sicherung-${tag}.json`, { type: 'application/json' });
+  const datei = new File([
+    `{"format":"kleiderschrank","version":1,"erstellt":${jetzt.getTime()},"teile":[`,
+    ...stuecke,
+    `],"outfits":${JSON.stringify(gueltige)}}`,
+  ], `kleiderschrank-sicherung-${tag}.json`, { type: 'application/json' });
+  return { datei, teilIds: new Set(artVonId.keys()), outfitAnzahl: gueltige.length };
 }
 
 export function pruefeSicherung(text) {
@@ -81,14 +95,7 @@ export function pruefeSicherung(text) {
 
     // Map statt Objekt: eine id wie „__proto__“ ist hier eine id wie jede andere
     const artVonId = new Map();
-    // Sicherungen von früher kennen noch keine Jahreszeit
-    const teile = sicherung.teile.map(({ id, art, farbe, jahreszeit = JAHRESZEITEN[0], foto }) => {
-      verlange(istText(id) && !artVonId.has(id) && ARTEN.includes(art) && FARBNAMEN.includes(farbe)
-        && JAHRESZEITEN.includes(jahreszeit)
-        && typeof foto === 'string' && foto.startsWith(FOTO_ANFANG) && foto.length > FOTO_ANFANG.length);
-      artVonId.set(id, art);
-      return { id, art, farbe, jahreszeit, foto };
-    });
+    const teile = sicherung.teile.map((teil) => pruefeTeil(teil, artVonId));
 
     const outfitIds = new Set();
     const outfits = sicherung.outfits.map((outfit) => {

@@ -71,7 +71,7 @@ test('erstellen und wieder einlesen, ungültige Outfits bleiben weg', async () =
   const foto = new Blob([bytes], { type: 'image/png' });
   const teile = [{ id: '__proto__', art: 'Kleid', farbe: 'Rot', jahreszeit: 'Sommer', foto }];
   const outfit = { id: 'a', teile: ['__proto__'], anlaesse: ['Sport'], name: 'Lauf', erstellt: 5 };
-  const datei = await erstelleSicherung(teile, [outfit, { ...outfit, id: 'b', teile: ['weg'] }]);
+  const { datei } = await erstelleSicherung(teile, [outfit, { ...outfit, id: 'b', teile: ['weg'] }]);
   assert.match(datei.name, /^kleiderschrank-sicherung-\d{4}-\d{2}-\d{2}\.json$/);
   assert.equal(datei.type, 'application/json');
 
@@ -89,19 +89,12 @@ const teilVon = (id, art, foto = bild(id)) => ({ id, art, farbe: 'Rot', foto });
 const outfitVon = (id, teile, name = '') => ({ id, teile, anlaesse: ['Sport'], name, erstellt: 1 });
 const ids = (liste) => liste.map((eintrag) => eintrag.id);
 
-test('Outfit mit drei Accessoires übersteht die Sicherung, dasselbe Teil zweimal nicht', async () => {
+test('Outfit mit drei Accessoires und zwei Anlässen übersteht die Sicherung, dasselbe Teil zweimal nicht', async () => {
   globalThis.createImageBitmap = lesbar;
   const teile = [teilVon('k', 'Kleid'), ...['x', 'y', 'z'].map((id) => teilVon(id, 'Accessoire'))];
-  const gut = outfitVon('a', ['k', 'x', 'y', 'z']);
-  const datei = await erstelleSicherung(teile, [gut, outfitVon('b', ['k', 'x', 'x'])]);
+  const gut = { ...outfitVon('a', ['k', 'x', 'y', 'z']), anlaesse: ['Alltag', 'Arbeit'] };
+  const { datei } = await erstelleSicherung(teile, [gut, outfitVon('b', ['k', 'x', 'x'])]);
   assert.deepEqual(pruefeSicherung(await datei.text()).outfits, [gut]);
-});
-
-test('Outfit mit Accessoire und mehreren Anlässen übersteht die Sicherung', async () => {
-  globalThis.createImageBitmap = lesbar;
-  const outfit = { ...outfitVon('a', ['k', 'x']), anlaesse: ['Alltag', 'Arbeit'] };
-  const datei = await erstelleSicherung([teilVon('k', 'Kleid'), teilVon('x', 'Accessoire')], [outfit]);
-  assert.deepEqual(pruefeSicherung(await datei.text()).outfits, [outfit]);
 });
 
 test('Teile mit unlesbarem Foto bleiben weg, samt ihren Outfits', async () => {
@@ -111,7 +104,7 @@ test('Teile mit unlesbarem Foto bleiben weg, samt ihren Outfits', async () => {
     teilVon('o', 'Oberteil'), teilVon('u', 'Unterteil'),
     teilVon('k1', 'Kleid', nichtZuLesen), teilVon('k2', 'Kleid', bild('kaputt')),
   ];
-  const datei = await erstelleSicherung(teile,
+  const { datei } = await erstelleSicherung(teile,
     [outfitVon('gut', ['o', 'u']), outfitVon('a', ['k1']), outfitVon('b', ['k2'])]);
   const inhalt = pruefeSicherung(await datei.text());
   assert.deepEqual(ids(inhalt.teile), ['o', 'u']);
@@ -119,12 +112,22 @@ test('Teile mit unlesbarem Foto bleiben weg, samt ihren Outfits', async () => {
 });
 
 test('ist kein Foto lesbar, bleibt kein Teil übrig', async () => {
-  const datei = await erstelleSicherung([teilVon('k', 'Kleid', bild('kaputt'))], [outfitVon('a', ['k'])]);
+  const { datei } = await erstelleSicherung([teilVon('k', 'Kleid', bild('kaputt'))], [outfitVon('a', ['k'])]);
   const { teile, outfits } = pruefeSicherung(await datei.text());
   assert.equal(teile.length + outfits.length, 0);
 });
 
 test('ein zu langer Name wird gekürzt statt das Outfit zu verlieren', async () => {
-  const datei = await erstelleSicherung([teilVon('k', 'Kleid')], [outfitVon('a', ['k'], 'x'.repeat(39) + '👍')]);
+  const { datei } = await erstelleSicherung([teilVon('k', 'Kleid')], [outfitVon('a', ['k'], 'x'.repeat(39) + '👍')]);
   assert.equal(pruefeSicherung(await datei.text()).outfits[0].name, 'x'.repeat(39));
+});
+
+test('ein Teil mit unbekannter Farbe oder Art fehlt, der Rest wird gesichert', async () => {
+  const teile = [teilVon('x', 'Hut'), { ...teilVon('y', 'Kleid'), farbe: 'Türkis' }, teilVon('k', 'Kleid')];
+  const ergebnis = await erstelleSicherung(teile, [outfitVon('a', ['k']), outfitVon('b', ['y'])]);
+  const inhalt = pruefeSicherung(await ergebnis.datei.text());
+  assert.deepEqual(ids(inhalt.teile), ['k']);
+  assert.deepEqual(ids(inhalt.outfits), ['a']);
+  assert.deepEqual([...ergebnis.teilIds], ['k']);
+  assert.equal(ergebnis.outfitAnzahl, 1);
 });
