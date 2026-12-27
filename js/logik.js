@@ -50,3 +50,66 @@ export function passendeGroesse(breite, hoehe, max = 800) {
   const pixel = (laenge) => Math.max(1, Math.round(laenge * faktor));
   return { breite: pixel(breite), hoehe: pixel(hoehe) };
 }
+
+// eingefroren, weil alle dieselbe Vorlage benutzen
+export const LEERE_KOMBI = Object.freeze(
+  { Oberteil: null, Unterteil: null, Kleid: null, Jacke: null, Schuhe: null });
+
+// Deine Aufgabe: Gib ein zufälliges Element aus der Liste zurück (sie ist nie leer).
+// zufall() liefert eine Kommazahl ab 0, aber immer kleiner als 1.
+// Bausteine: liste.length, zufall() und Math.floor (rundet ab). Bisher kommt immer das erste.
+export function zufaelligesTeil(liste, zufall) {
+  return liste[0];
+}
+
+function ziehe(liste, zufall) {
+  return liste.length ? zufaelligesTeil(liste, zufall).id : null;
+}
+
+function einWurf(teile, bisher, fest, mitJacke, zufall) {
+  const vonArt = (art) => teile.filter((teil) => teil.art === art);
+  // ein inzwischen gelöschtes Teil gilt nicht als festgehalten
+  const gehalten = (art) =>
+    fest.has(art) && teile.some((teil) => teil.id === bisher[art]) ? bisher[art] : null;
+  const waehle = (art) => gehalten(art) ?? ziehe(vonArt(art), zufall);
+
+  const kombi = { ...LEERE_KOMBI, Schuhe: waehle('Schuhe') };
+  if (mitJacke) kombi.Jacke = waehle('Jacke');
+
+  if (gehalten('Kleid')) {
+    kombi.Kleid = gehalten('Kleid');
+  } else if (gehalten('Oberteil') || gehalten('Unterteil')) {
+    kombi.Oberteil = waehle('Oberteil');
+    kombi.Unterteil = waehle('Unterteil');
+  } else {
+    const kleider = vonArt('Kleid');
+    let auswahl = [...vonArt('Oberteil'), ...kleider];
+    // ohne Unterteile lieber ein Kleid als ein Oberteil allein
+    if (vonArt('Unterteil').length === 0 && kleider.length) auswahl = kleider;
+    const id = ziehe(auswahl, zufall);
+    if (kleider.some((teil) => teil.id === id)) {
+      kombi.Kleid = id;
+    } else if (id) {
+      kombi.Oberteil = id;
+      kombi.Unterteil = waehle('Unterteil');
+    }
+  }
+  return kombi;
+}
+
+// fest enthält die Arten, die so bleiben sollen wie in bisher
+export function wuerfle(teile, bisher, fest, mitJacke, zufall = Math.random) {
+  let kombi = einWurf(teile, bisher, fest, mitJacke, zufall);
+  // höchstens 50 neue Versuche: vielleicht gibt es nur diese eine Kombination
+  for (let i = 0; i < 50 && ARTEN.every((art) => kombi[art] === bisher[art]); i++) {
+    kombi = einWurf(teile, bisher, fest, mitJacke, zufall);
+  }
+  return kombi;
+}
+
+export function kannSpeichern(kombi, teile) {
+  const angezogen = kombi.Kleid || (kombi.Oberteil && kombi.Unterteil);
+  // Schuhe sind nur Pflicht, wenn welche im Schrank sind
+  const schuheOk = kombi.Schuhe || !teile.some((teil) => teil.art === 'Schuhe');
+  return Boolean(angezogen && schuheOk);
+}
