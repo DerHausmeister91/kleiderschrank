@@ -138,7 +138,7 @@ function baueUebersicht(app) {
         : outfits.length === 0 ? 'Für diesen Anlass hast du noch kein Outfit.' : '';
 
     if (fokus) kachelVon(fokus)?.focus({ preventScroll: true });
-    // nach dem Neuladen sind die alten Bildadressen ungültig
+    // nach einer Änderung können alte Bildadressen ungültig sein
     if (dialog.open) bilder.replaceChildren(...baueOutfitBilder(app, offen.teile));
   }
 
@@ -204,7 +204,7 @@ function baueUebersicht(app) {
     return true;
   }
 
-  // erst nach dem Neuladen: dann steht das Raster schon richtig
+  // erst nach dem Übernehmen: dann steht das Raster schon richtig
   function fertig(meldung) {
     schreibt = false;
     dialog.close();
@@ -217,8 +217,7 @@ function baueUebersicht(app) {
   aendern.addEventListener('click', async () => {
     const neu = { ...offen, name: kuerzeName(nameFeld.value.trim()), anlaesse: gewaehlteAnlaesse() };
     if (!await schreibe(() => speichereOutfit(neu), AENDERN_FEHLER, aendern)) return;
-    // klappt nur das Neuladen nicht, ist trotzdem gespeichert
-    await app.neuLaden(() => {
+    app.uebernimm(() => {
       app.outfits = app.outfits.map((outfit) => (outfit.id === neu.id ? neu : outfit));
     });
     fertig('Geändert.');
@@ -243,7 +242,7 @@ function baueUebersicht(app) {
     if (performance.now() - gefragtUm < 500) return;
     const id = offen.id;
     if (!await schreibe(() => loescheOutfit(id), LOESCHEN_FEHLER, knopf)) return;
-    await app.neuLaden(() => {
+    app.uebernimm(() => {
       app.outfits = app.outfits.filter((outfit) => outfit.id !== id);
     });
     fertig('Gelöscht.');

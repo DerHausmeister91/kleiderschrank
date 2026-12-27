@@ -288,8 +288,8 @@ export function baueSicherung(app) {
       zeigeFehler(EINLESEN_FEHLER, ersetzen);
       return;
     }
-    neu = null; // sonst würde die Frage beim Neuladen noch einmal umgeschrieben
-    await app.neuLaden(() => {
+    neu = null; // sonst würde die Frage gleich noch einmal umgeschrieben
+    app.uebernimm(() => {
       app.teile = teile;
       app.outfits = outfits;
     });

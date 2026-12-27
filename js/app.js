@@ -16,11 +16,11 @@ const inhalt = document.querySelector('#inhalt');
 const meldung = document.querySelector('#meldung');
 const knoepfe = document.querySelectorAll('#leiste button');
 
-const fotoUrls = new Map(); // Teil-id → Objekt-URL
+const fotoUrls = new Map(); // Foto → Objekt-URL
 let meldungsUhr;
 let aktuell; // der sichtbare Bereich
 
-const app = { teile: [], outfits: [], zeige, ueberschrift, neuLaden, fotoUrl, melde };
+const app = { teile: [], outfits: [], zeige, ueberschrift, uebernimm, fotoUrl, melde };
 
 function zeige(bereich, daten) {
   // Kombinieren hat keinen eigenen Knopf und gehört zu Outfits
@@ -41,27 +41,27 @@ function ueberschrift(text) {
   window.scrollTo(0, 0);
 }
 
-// ersatz: ändert nach einem gelungenen Speichern die Listen selbst, falls das Laden scheitert
-async function neuLaden(ersatz) {
-  try {
-    const daten = await ladeAlles();
-    // Objekt-URLs belegen Speicher, bis man sie freigibt.
-    // Erst nach dem Laden: schlägt es fehl, bleiben die Bilder heil.
-    for (const url of fotoUrls.values()) URL.revokeObjectURL(url);
-    fotoUrls.clear();
-    app.teile = daten.teile;
-    app.outfits = daten.outfits;
-  } catch (fehler) {
-    if (!ersatz) throw fehler;
-    ersatz();
+// Nach einem gelungenen Speichern: aenderung() trägt dasselbe in app.teile und app.outfits ein.
+// So muss die App nicht jedes Mal alle Fotos neu aus der Datenbank laden.
+function uebernimm(aenderung) {
+  aenderung();
+  // dieselbe Reihenfolge wie in der Datenbank, sonst springen die Teile beim nächsten Start um
+  app.teile.sort((a, b) => (a.id < b.id ? -1 : 1));
+
+  // Objekt-URLs belegen Speicher, bis man sie freigibt
+  const fotos = new Set(app.teile.map((teil) => teil.foto));
+  for (const [foto, url] of fotoUrls) {
+    if (fotos.has(foto)) continue;
+    URL.revokeObjectURL(url);
+    fotoUrls.delete(foto);
   }
-  // der sichtbare Bereich zeigt sonst alte Daten und ungültige Bilder
-  BEREICHE[aktuell]?.ansicht.aktualisiere?.();
+  // der sichtbare Bereich zeigt sonst alte Daten
+  BEREICHE[aktuell].ansicht.aktualisiere?.();
 }
 
 function fotoUrl(teil) {
-  if (!fotoUrls.has(teil.id)) fotoUrls.set(teil.id, URL.createObjectURL(teil.foto));
-  return fotoUrls.get(teil.id);
+  if (!fotoUrls.has(teil.foto)) fotoUrls.set(teil.foto, URL.createObjectURL(teil.foto));
+  return fotoUrls.get(teil.foto);
 }
 
 function melde(text) {
@@ -92,7 +92,9 @@ async function starte() {
   navigator.storage?.persist?.().catch(() => {});
 
   try {
-    await neuLaden();
+    const daten = await ladeAlles();
+    app.teile = daten.teile;
+    app.outfits = daten.outfits;
   } catch {
     // lieber gar kein Schrank als ein leerer: sonst wirken die Daten verloren
     zeigeHinweis('Deine Sachen konnten gerade nicht geladen werden. Es wurde nichts gelöscht. Schließe die App ganz und öffne sie noch einmal.');

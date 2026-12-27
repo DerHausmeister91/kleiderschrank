@@ -122,7 +122,7 @@ function baueSchrank(app) {
 
     if (fokus) kachelVon(fokus)?.focus({ preventScroll: true });
     if (dialog.open) {
-      // nach dem Neuladen gelten das alte Foto und seine Adresse nicht mehr
+      // nach einer Änderung gelten das alte Foto und seine Adresse nicht mehr
       offen = app.teile.find((teil) => teil.id === offen.id) ?? offen;
       bild.src = app.fotoUrl(offen);
       // inzwischen in einem Outfit: eine schon gewählte andere Art würde es ungültig machen
@@ -183,7 +183,7 @@ function baueSchrank(app) {
     return true;
   }
 
-  // erst nach dem Neuladen: dann steht das Raster schon richtig
+  // erst nach dem Übernehmen: dann steht das Raster schon richtig
   function fertig(meldung) {
     schreibt = false;
     dialog.close();
@@ -194,10 +194,9 @@ function baueSchrank(app) {
   farbe.addEventListener('change', pruefe);
 
   aendern.addEventListener('click', async () => {
-    const neu = { ...offen, art: art.value, farbe: farbe.value };
-    if (!await schreibe(() => speichereTeil(neu), AENDERN_FEHLER, aendern)) return;
-    // klappt nur das Neuladen nicht, ist trotzdem gespeichert
-    await app.neuLaden(() => {
+    let neu = { ...offen, art: art.value, farbe: farbe.value };
+    if (!await schreibe(async () => { neu = await speichereTeil(neu); }, AENDERN_FEHLER, aendern)) return;
+    app.uebernimm(() => {
       app.teile = app.teile.map((teil) => (teil.id === neu.id ? neu : teil));
     });
     fertig('Geändert.');
@@ -232,7 +231,7 @@ function baueSchrank(app) {
     const id = offen.id;
     const outfitIds = outfitsMitTeil(app.outfits, id).map((outfit) => outfit.id);
     if (!await schreibe(() => loescheTeil(id, outfitIds), LOESCHEN_FEHLER, knopf)) return;
-    await app.neuLaden(() => {
+    app.uebernimm(() => {
       app.teile = app.teile.filter((teil) => teil.id !== id);
       app.outfits = app.outfits.filter((outfit) => !outfitIds.includes(outfit.id));
     });

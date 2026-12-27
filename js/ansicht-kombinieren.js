@@ -379,7 +379,7 @@ function baueSpeicherSchritt(app, teileIds, zurueck, nachFehler) {
       return;
     }
 
-    await app.neuLaden(() => app.outfits.push(outfit));
+    app.uebernimm(() => app.outfits.push(outfit));
     zeigeNeues(outfit);
     // wer inzwischen woanders ist, wird nicht zurückgeholt
     if (element.isConnected) app.zeige('outfits');

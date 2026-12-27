@@ -55,11 +55,14 @@ export async function ladeAlles() {
   return { teile: teile.result.map(mitBild), outfits: outfits.result };
 }
 
+// Gibt das Teil mit frischem Bild zurück: ein altes aus der Datenbank gilt nach dem Überschreiben
+// auf dem iPhone nicht mehr
 export async function speichereTeil(teil) {
   const eintrag = await mitBytes(teil); // vorher: eine Transaktion wartet nicht darauf
   await transaktion(['teile'], 'readwrite', (vorgang) => {
     vorgang.objectStore('teile').put(eintrag);
   });
+  return mitBild(eintrag);
 }
 
 export async function speichereOutfit(outfit) {
