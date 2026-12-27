@@ -1,5 +1,6 @@
 import { ANLAESSE, ARTEN, LEERE_KOMBI, wuerfle, kannSpeichern, zufaelligesTeil, filtereTeile, kuerzeName } from './logik.js';
 import { speichereOutfit } from './speicher.js';
+import { zeigeNeues } from './ansicht-outfits.js';
 import { SPEICHERFEHLER, baueChip, baueOutfitBilder } from './bausteine.js';
 
 // Reihenfolge auf dem Bildschirm, so stehen die Teile auch im Outfit
@@ -379,6 +380,7 @@ function baueSpeicherSchritt(app, teileIds, zurueck, nachFehler) {
     }
 
     await app.neuLaden(() => app.outfits.push(outfit));
+    zeigeNeues(outfit);
     // wer inzwischen woanders ist, wird nicht zurückgeholt
     if (element.isConnected) app.zeige('outfits');
     app.melde('Outfit gespeichert.');

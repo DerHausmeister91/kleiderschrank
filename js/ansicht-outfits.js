@@ -17,6 +17,11 @@ export function aktualisiere() {
   if (uebersicht?.element.isConnected) uebersicht.zeichne();
 }
 
+// Ein neues Outfit darf der Filter nicht verstecken, auch wenn man gerade woanders ist
+export function zeigeNeues(outfit) {
+  uebersicht?.zeigeNeues(outfit);
+}
+
 function baueUebersicht(app) {
   const element = document.createElement('div');
   // fester Text ohne Daten, deshalb ist innerHTML hier unbedenklich
@@ -135,6 +140,15 @@ function baueUebersicht(app) {
     if (fokus) kachelVon(fokus)?.focus({ preventScroll: true });
     // nach dem Neuladen sind die alten Bildadressen ungültig
     if (dialog.open) bilder.replaceChildren(...baueOutfitBilder(app, offen.teile));
+  }
+
+  // passt das neue Outfit nicht zur Wahl, gilt wieder „Alle“
+  function zeigeNeues(outfit) {
+    const wahl = gewaehlterFilter().value;
+    if (wahl === 'Alle' || filtereOutfits([outfit], wahl).length) return;
+    filter.querySelector('input').checked = true;
+    zeichne();
+    zeigeWahl();
   }
 
   function kachelVon(id) {
@@ -256,5 +270,5 @@ function baueUebersicht(app) {
   erstesTeil.addEventListener('click', () => app.zeige('hinzufuegen'));
   wuerfelKnopf.addEventListener('click', () => app.zeige('kombinieren'));
 
-  return { element, zeichne, zeigeWahl };
+  return { element, zeichne, zeigeWahl, zeigeNeues };
 }
