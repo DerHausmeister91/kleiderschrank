@@ -40,6 +40,7 @@ function baueAnsicht(app, teilId) {
       </div>
       <div class="reihen"></div>
       <button type="button" class="jacke"></button>
+      <p class="fehler" role="alert"></p>
       <div class="nebeneinander">
         <button type="button" class="haupt" id="wuerfeln">Würfeln</button>
         <button type="button" class="neben" id="weiter">Speichern</button>
@@ -53,12 +54,14 @@ function baueAnsicht(app, teilId) {
   const jackenKnopf = finde('.jacke');
   const weiter = finde('#weiter');
   const ansage = finde('[role="status"]');
+  const fehlerText = finde('.fehler');
 
   let kombi = { ...LEERE_KOMBI };
   const fest = new Set(); // Arten, die beim Würfeln bleiben
   let mitJacke = false;
   let ansageUhr;
   let zurueckUm = -Infinity;
+  let geaendertBeimSpeichern = false;
 
   const teilMitId = (id) => app.teile.find((teil) => teil.id === id);
   const vonArt = (art) => filtereTeile(app.teile, art, null);
@@ -89,7 +92,7 @@ function baueAnsicht(app, teilId) {
   })]));
   finde('.reihen').append(...REIHEN.map((art) => reihen[art].element));
 
-  const speichern = baueSpeicherSchritt(app, gewaehlteIds, zurAuswahl);
+  const speichern = baueSpeicherSchritt(app, gewaehlteIds, zurAuswahl, nachFehler);
   element.append(speichern.element);
 
   function zeichne() {
@@ -138,6 +141,21 @@ function baueAnsicht(app, teilId) {
     app.ueberschrift('Kombinieren');
   }
 
+  function meldeGeaendert() {
+    app.melde('Dein Schrank hat sich geändert. Schau dir das Outfit noch einmal an.');
+  }
+
+  // Speichern fehlgeschlagen und der Schrank inzwischen anders: erst neu ansehen.
+  // Der Speicherfehler zieht mit um, damit er nicht verloren geht.
+  function nachFehler() {
+    if (!geaendertBeimSpeichern) return false;
+    geaendertBeimSpeichern = false;
+    zurAuswahl();
+    fehlerText.textContent = SPEICHERFEHLER;
+    meldeGeaendert();
+    return true;
+  }
+
   umschalter.addEventListener('click', (ereignis) => {
     const knopf = ereignis.target.closest('button');
     if (!knopf) return;
@@ -165,6 +183,7 @@ function baueAnsicht(app, teilId) {
   });
 
   weiter.addEventListener('click', () => {
+    fehlerText.textContent = '';
     auswahl.hidden = true;
     speichern.oeffne();
     app.ueberschrift('Outfit speichern');
@@ -192,8 +211,9 @@ function baueAnsicht(app, teilId) {
     if (geaendert && !speichern.laeuft()) {
       zurAuswahl();
       // erst danach: wer gerade gespeichert hat, meldet sich sonst darüber
-      setTimeout(() => app.melde('Dein Schrank hat sich geändert. Schau dir das Outfit noch einmal an.'));
+      setTimeout(meldeGeaendert);
     } else {
+      if (geaendert) geaendertBeimSpeichern = true;
       speichern.zeigeVorschau();
     }
   }
@@ -278,7 +298,7 @@ function baueReihe(app, art, { blaettere, halte }) {
 
 // ---------- Zweiter Schritt: Outfit speichern ----------
 
-function baueSpeicherSchritt(app, teileIds, zurueck) {
+function baueSpeicherSchritt(app, teileIds, zurueck, nachFehler) {
   const element = document.createElement('form');
   element.hidden = true;
   // fester Text ohne Daten
@@ -350,6 +370,7 @@ function baueSpeicherSchritt(app, teileIds, zurueck) {
     } catch {
       speichert = false;
       pruefe();
+      if (element.isConnected && nachFehler()) return;
       fehlerText.textContent = SPEICHERFEHLER;
       // wer schon woanders ist, sieht den Text hier nicht
       if (element.isConnected) knopf.focus();

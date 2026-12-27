@@ -418,7 +418,8 @@ input[type="text"] {
   scroll-padding: 5px;
 }
 
-.anlassfilter .chips { flex-wrap: nowrap; }
+/* so breit wie alle Chips, mit Platz für den Fokusrahmen auch hinter dem letzten */
+.anlassfilter .chips { flex-wrap: nowrap; width: max-content; padding-right: 5px; }
 .anlassfilter .chip { flex: none; }
 
 .outfit-raster {
