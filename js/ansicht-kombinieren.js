@@ -32,19 +32,16 @@ function baueAnsicht(app, teilId) {
   // fester Text ohne Daten, deshalb ist innerHTML hier unbedenklich
   element.innerHTML = `
     <div id="auswahl">
-      <div class="kopfzeile">
-        <div class="umschalter" role="group" aria-label="Was ziehst du an?">
-          <button type="button" data-kleid="">Zweiteilig</button>
-          <button type="button" data-kleid="ja">Kleid</button>
-        </div>
-        <button type="button" class="zurueck">Zurück</button>
+      <div class="umschalter" role="group" aria-label="Was ziehst du an?">
+        <button type="button" data-kleid="">Zweiteilig</button>
+        <button type="button" data-kleid="ja">Kleid</button>
       </div>
       <div class="reihen"></div>
       <button type="button" class="jacke"></button>
       <p class="fehler" role="alert"></p>
       <div class="nebeneinander">
-        <button type="button" class="haupt" id="wuerfeln">Würfeln</button>
         <button type="button" class="neben" id="weiter">Speichern</button>
+        <button type="button" class="haupt" id="wuerfeln">Würfeln</button>
       </div>
       <p class="nur-vorlesen" role="status"></p>
     </div>
@@ -61,7 +58,6 @@ function baueAnsicht(app, teilId) {
   const fest = new Set(); // Arten, die beim Würfeln bleiben
   let mitJacke = false;
   let ansageUhr;
-  let zurueckUm = -Infinity;
   let geaendertBeimSpeichern = false;
 
   const teilMitId = (id) => app.teile.find((teil) => teil.id === id);
@@ -93,7 +89,7 @@ function baueAnsicht(app, teilId) {
   })]));
   finde('.reihen').append(...REIHEN.map((art) => reihen[art].element));
 
-  const speichern = baueSpeicherSchritt(app, gewaehlteIds, zurAuswahl, nachFehler);
+  const speichern = baueSpeicherSchritt(app, gewaehlteIds, nachFehler);
   element.append(speichern.element);
 
   function zeichne() {
@@ -102,8 +98,7 @@ function baueAnsicht(app, teilId) {
       reihen[art].element.hidden = !sichtbar.includes(art);
       reihen[art].zeichne(vonArt(art), kombi[art], fest.has(art));
     }
-    // unsichtbar statt entfernt, damit „Zurück“ rechts bleibt
-    umschalter.style.visibility = vonArt('Kleid').length ? '' : 'hidden';
+    umschalter.hidden = !vonArt('Kleid').length;
     for (const knopf of umschalter.children) {
       knopf.setAttribute('aria-pressed', Boolean(knopf.dataset.kleid) === Boolean(kombi.Kleid));
     }
@@ -136,10 +131,9 @@ function baueAnsicht(app, teilId) {
   }
 
   function zurAuswahl() {
-    zurueckUm = performance.now();
     speichern.element.hidden = true;
     auswahl.hidden = false;
-    app.ueberschrift('Kombinieren');
+    app.ueberschrift('Kombinieren', { text: 'Outfits', tue: () => app.zeige('outfits') });
   }
 
   function meldeGeaendert() {
@@ -177,17 +171,12 @@ function baueAnsicht(app, teilId) {
   });
 
   finde('#wuerfeln').addEventListener('click', wuerfeln);
-  finde('.zurueck').addEventListener('click', () => {
-    // der zweite Tipp eines Doppeltipps auf „Zurück“ beim Speichern zählt nicht
-    if (performance.now() - zurueckUm < 500) return;
-    app.zeige('outfits');
-  });
 
   weiter.addEventListener('click', () => {
     fehlerText.textContent = '';
     auswahl.hidden = true;
     speichern.oeffne();
-    app.ueberschrift('Outfit speichern');
+    app.ueberschrift('Outfit speichern', { text: 'Kombinieren', tue: zurAuswahl });
   });
 
   // Ein Teil kann inzwischen gelöscht oder neu dazugekommen sein
@@ -243,7 +232,13 @@ function baueReihe(app, art, { blaettere, halte }) {
     <img class="mitte" draggable="false">
     <button type="button" class="nachbar naechstes"><img alt="" draggable="false"></button>
     <p class="leer"></p>
-    <button type="button" class="fest"></button>
+    <button type="button" class="fest">
+      <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="5" y="11" width="14" height="9" rx="2"/>
+        <path class="zu" d="M8 11V8a4 4 0 0 1 8 0v3"/>
+        <path class="auf" d="M8 11V7a4 4 0 0 1 7.6-1.7"/>
+      </svg>
+    </button>
   `;
   const [voriges, mitte, naechstes, leer, festKnopf] = element.children;
   voriges.setAttribute('aria-label', TEXTE[art].voriges);
@@ -285,7 +280,6 @@ function baueReihe(app, art, { blaettere, halte }) {
     // bei nur einem Teil gibt es keine Nachbarn
     voriges.hidden = naechstes.hidden = !da || liste.length < 2;
     festKnopf.setAttribute('aria-pressed', gehalten);
-    festKnopf.textContent = gehalten ? 'Bleibt fest' : 'Festhalten';
     if (!da) return;
     mitte.src = app.fotoUrl(liste[stelle]);
     mitte.alt = `${art}, ${liste[stelle].farbe}`;
@@ -299,12 +293,11 @@ function baueReihe(app, art, { blaettere, halte }) {
 
 // ---------- Zweiter Schritt: Outfit speichern ----------
 
-function baueSpeicherSchritt(app, teileIds, zurueck, nachFehler) {
+function baueSpeicherSchritt(app, teileIds, nachFehler) {
   const element = document.createElement('form');
   element.hidden = true;
   // fester Text ohne Daten
   element.innerHTML = `
-    <div class="kopfzeile"><button type="button" class="zurueck">Zurück</button></div>
     <div class="outfit-vorschau"></div>
     <fieldset><legend>Wofür?</legend><div class="chips"></div></fieldset>
     <label class="feldname abstand" for="outfit-name">Name (freiwillig)</label>
@@ -313,7 +306,6 @@ function baueSpeicherSchritt(app, teileIds, zurueck, nachFehler) {
     <button type="submit" class="haupt">Speichern</button>
   `;
   const finde = (auswahlText) => element.querySelector(auswahlText);
-  const zurueckKnopf = finde('.zurueck');
   const vorschau = finde('.outfit-vorschau');
   const anlaesse = finde('fieldset');
   const nameFeld = finde('#outfit-name');
@@ -331,7 +323,9 @@ function baueSpeicherSchritt(app, teileIds, zurueck, nachFehler) {
     [...anlaesse.querySelectorAll('input:checked')].map((feld) => feld.value);
 
   function pruefe() {
-    zurueckKnopf.disabled = anlaesse.disabled = nameFeld.disabled = speichert;
+    anlaesse.disabled = nameFeld.disabled = speichert;
+    // wer schon woanders ist, hat dort ein eigenes „Zurück“
+    if (element.isConnected) app.sperreZurueck(speichert);
     knopf.disabled = speichert || gewaehlteAnlaesse().length === 0;
   }
 
@@ -348,7 +342,6 @@ function baueSpeicherSchritt(app, teileIds, zurueck, nachFehler) {
   }
 
   element.addEventListener('change', pruefe);
-  zurueckKnopf.addEventListener('click', zurueck);
 
   element.addEventListener('submit', async (ereignis) => {
     ereignis.preventDefault(); // sonst lädt der Browser die Seite neu

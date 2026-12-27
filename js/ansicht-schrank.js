@@ -45,7 +45,7 @@ function baueSchrank(app) {
         <div class="knoepfe">
           <button type="button" class="haupt" id="aendern">Ändern</button>
           <button type="button" class="neben" id="kombinieren">Damit kombinieren</button>
-          <button type="button" class="neben" id="loeschen">Löschen</button>
+          <button type="button" class="neben gefahr" id="loeschen">Löschen</button>
           <button type="button" class="neben" id="schliessen">Schließen</button>
         </div>
       </div>
@@ -53,7 +53,7 @@ function baueSchrank(app) {
         <p id="frage"></p>
         <div class="knoepfe">
           <button type="button" class="haupt" id="abbrechen" aria-describedby="frage">Abbrechen</button>
-          <button type="button" class="neben" id="wirklich-loeschen" aria-describedby="frage">Löschen</button>
+          <button type="button" class="neben gefahr" id="wirklich-loeschen" aria-describedby="frage">Löschen</button>
         </div>
       </div>
       <p class="fehler" role="alert"></p>

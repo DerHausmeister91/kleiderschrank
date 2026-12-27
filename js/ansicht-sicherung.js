@@ -121,6 +121,7 @@ export function baueSicherung(app) {
       ? `Sicherung einlesen? Sie enthält ${inSicherung}.`
       : `Alles ersetzen? Deine jetzigen ${inhaltText(app.teile, app.outfits)} werden durch ${inSicherung} aus der Sicherung ersetzt.`;
     ersetzen.textContent = leer ? 'Einlesen' : 'Ersetzen';
+    ersetzen.classList.toggle('gefahr', !leer); // rot nur, wenn etwas verloren geht
   }
 
   function zeigeFehler(text, ziel) {
