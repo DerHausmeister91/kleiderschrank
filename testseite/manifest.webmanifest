@@ -1,0 +1,6 @@
+{
+  "name": "Kleiderschrank-Test",
+  "short_name": "Test",
+  "start_url": ".",
+  "display": "standalone"
+}
