@@ -43,13 +43,12 @@ function alsDataUrl(bytes) {
   return FOTO_ANFANG + btoa(zeichen);
 }
 
-// Dieselbe Regel beim Erstellen und beim Einlesen. Merkt sich das Teil in artVonId.
+// Dieselbe Regel beim Erstellen und beim Einlesen; artVonId kennt die Teile davor.
 // Sicherungen von früher kennen noch keine Jahreszeit
 function pruefeTeil({ id, art, farbe, jahreszeit = JAHRESZEITEN[0], foto }, artVonId) {
   verlange(istText(id) && !artVonId.has(id) && ARTEN.includes(art) && FARBNAMEN.includes(farbe)
     && JAHRESZEITEN.includes(jahreszeit)
     && typeof foto === 'string' && foto.startsWith(FOTO_ANFANG) && foto.length > FOTO_ANFANG.length);
-  artVonId.set(id, art);
   return { id, art, farbe, jahreszeit, foto };
 }
 
@@ -64,6 +63,8 @@ export async function erstelleSicherung(teile, outfits) {
       await pruefeBild(alsPng(bytes));
       const text = JSON.stringify(pruefeTeil({ ...teil, foto: alsDataUrl(bytes) }, artVonId));
       stuecke.push(stuecke.length ? ',' : '', new Blob([text]));
+      // erst jetzt: reicht vorher der Speicher nicht, muss das Teil als fehlend gelten
+      artVonId.set(teil.id, teil.art);
     } catch {
       // ein kaputtes Teil darf nicht die ganze Sicherung verhindern
     }
@@ -71,7 +72,8 @@ export async function erstelleSicherung(teile, outfits) {
   // ungültige Outfits bleiben weg, sonst ließe sich die ganze Datei nicht einlesen
   const gueltige = outfits
     .map((outfit) => (typeof outfit.name === 'string' ? { ...outfit, name: kuerzeName(outfit.name) } : outfit))
-    .filter((outfit) => istOutfit(outfit, artVonId))
+    .filter((outfit, stelle, alle) => istOutfit(outfit, artVonId)
+      && alle.findIndex(({ id }) => id === outfit.id) === stelle)
     .map(nurBekannt);
 
   const jetzt = new Date();
@@ -95,7 +97,11 @@ export function pruefeSicherung(text) {
 
     // Map statt Objekt: eine id wie „__proto__“ ist hier eine id wie jede andere
     const artVonId = new Map();
-    const teile = sicherung.teile.map((teil) => pruefeTeil(teil, artVonId));
+    const teile = sicherung.teile.map((eintrag) => {
+      const teil = pruefeTeil(eintrag, artVonId);
+      artVonId.set(teil.id, teil.art);
+      return teil;
+    });
 
     const outfitIds = new Set();
     const outfits = sicherung.outfits.map((outfit) => {

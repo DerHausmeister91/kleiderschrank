@@ -16,8 +16,8 @@ const inhaltText = (teile, outfits) =>
   `${zahl(teile.length, 'Teil', 'Teile')} und ${zahl(outfits.length, 'Outfit', 'Outfits')}`;
 // erst ein zweiter Versuch: ist nur gerade der Speicher knapp, wäre Löschen falsch
 const abhilfe = (anzahl) => 'Schließe die App ganz und versuche es noch einmal. '
-  + (anzahl === 1 ? 'Fehlt es dann wieder, lösche es im Schrank und füge es neu hinzu.'
-    : 'Fehlen sie dann wieder, lösche sie im Schrank und füge sie neu hinzu.');
+  + (anzahl === 1 ? 'Fehlt es dann wieder, prüfe es im Schrank: Stelle Art und Farbe neu ein. Fehlt das Foto, füge das Teil neu hinzu.'
+    : 'Fehlen sie dann wieder, prüfe sie im Schrank: Stelle Art und Farbe neu ein. Fehlt ein Foto, füge das Teil neu hinzu.');
 
 // Was in der Sicherung fehlt; leer, wenn alles dabei ist
 function fehltText(teile, outfitAnzahl) {

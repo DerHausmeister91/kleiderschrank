@@ -122,6 +122,28 @@ test('ein zu langer Name wird gekürzt statt das Outfit zu verlieren', async () 
   assert.equal(pruefeSicherung(await datei.text()).outfits[0].name, 'x'.repeat(39));
 });
 
+test('reicht der Speicher für ein Teil nicht, gilt es als fehlend und die Datei bleibt lesbar', async (t) => {
+  const teile = [teilVon('k', 'Kleid'), teilVon('voll', 'Kleid')];
+  const EchterBlob = Blob;
+  t.after(() => { globalThis.Blob = EchterBlob; });
+  globalThis.Blob = class extends EchterBlob {
+    constructor(stuecke, art) {
+      if (String(stuecke[0]).includes('"id":"voll"')) throw new Error('Out of memory');
+      super(stuecke, art);
+    }
+  };
+  const ergebnis = await erstelleSicherung(teile, [outfitVon('a', ['k']), outfitVon('b', ['voll'])]);
+  const inhalt = pruefeSicherung(await ergebnis.datei.text());
+  assert.deepEqual([ids(inhalt.teile), ids(inhalt.outfits)], [['k'], ['a']]);
+  assert.deepEqual([[...ergebnis.teilIds], ergebnis.outfitAnzahl], [['k'], 1]);
+});
+
+test('ein Outfit mit schon benutzter id macht die Datei nicht unlesbar', async () => {
+  const { datei, outfitAnzahl } = await erstelleSicherung([teilVon('k', 'Kleid')], [outfitVon('a', ['k']), outfitVon('a', ['k'])]);
+  assert.equal(pruefeSicherung(await datei.text()).outfits.length, 1);
+  assert.equal(outfitAnzahl, 1);
+});
+
 test('ein Teil mit unbekannter Farbe oder Art fehlt, der Rest wird gesichert', async () => {
   const teile = [teilVon('x', 'Hut'), { ...teilVon('y', 'Kleid'), farbe: 'Türkis' }, teilVon('k', 'Kleid')];
   const ergebnis = await erstelleSicherung(teile, [outfitVon('a', ['k']), outfitVon('b', ['y'])]);
