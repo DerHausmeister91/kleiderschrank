@@ -9,7 +9,6 @@ export function zeige(ziel, app) {
   uebersicht ??= baueUebersicht(app);
   ziel.replaceChildren(uebersicht.element);
   uebersicht.zeichne();
-  uebersicht.zeigeWahl();
 }
 
 // ruft app.js auf, wenn sich die Daten geändert haben
@@ -98,11 +97,6 @@ function baueUebersicht(app) {
   const gewaehlteAnlaesse = () =>
     [...anlassFelder.querySelectorAll('input:checked')].map((feld) => feld.value);
 
-  // die Leiste wischt seitlich: die Wahl soll zu sehen sein
-  function zeigeWahl() {
-    gewaehlterFilter().parentElement.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
-
   function baueKachel(outfit) {
     const kachel = document.createElement('button');
     kachel.type = 'button';
@@ -150,7 +144,6 @@ function baueUebersicht(app) {
     if (wahl === 'Alle' || filtereOutfits([outfit], wahl).length) return;
     filter.querySelector('input').checked = true;
     zeichne();
-    zeigeWahl();
   }
 
   function kachelVon(id) {
@@ -264,12 +257,9 @@ function baueUebersicht(app) {
     ziel.focus();
   });
 
-  filter.addEventListener('change', () => {
-    zeichne();
-    zeigeWahl();
-  });
+  filter.addEventListener('change', zeichne);
   erstesTeil.addEventListener('click', () => app.zeige('hinzufuegen'));
   wuerfelKnopf.addEventListener('click', () => app.zeige('kombinieren'));
 
-  return { element, zeichne, zeigeWahl, zeigeNeues };
+  return { element, zeichne, zeigeNeues };
 }

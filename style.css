@@ -549,17 +549,12 @@ dialog .feldname { margin-top: 0.75rem; }
 }
 
 /* Outfits (Startbildschirm) */
-/* wischt seitlich nur in sich selbst; der Innenabstand lässt Platz für den Fokusrahmen */
-.anlassfilter {
-  margin: -5px -5px 0.5rem;
-  padding: 5px;
-  overflow-x: auto;
-  scroll-padding: 5px;
-}
+.anlassfilter { margin: 0 0 0.75rem; }
 
-/* so breit wie alle Chips, mit Platz für den Fokusrahmen auch hinter dem letzten */
-.anlassfilter .chips { flex-wrap: nowrap; width: max-content; padding-right: 5px; }
-.anlassfilter .chip { flex: none; }
+/* drei gleich breite Knöpfe je Reihe, bei großer Schrift weniger */
+.anlassfilter .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(6.25rem, 30%)), 1fr)); }
+.anlassfilter .chip { justify-content: center; padding: 0.4rem 0.25rem; font-size: 0.9375rem; }
+.anlassfilter .chip::before { left: 0.45rem; } /* sonst berührt das Häkchen „Ausgehen“ */
 
 .outfit-raster {
   display: grid;
