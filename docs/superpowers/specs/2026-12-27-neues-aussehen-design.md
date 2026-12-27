@@ -1,6 +1,6 @@
 # Neues Aussehen: Entwurf
 
-Stand: 27.12.2026. Status: wartet auf Freigabe.
+Stand: 27.12.2026. Status: freigegeben am 27.12.2026.
 
 Punkte mit **(Vorschlag)** hat Claude ergänzt. Farbe und Logo hast du anhand von Bildern gewählt.
 
