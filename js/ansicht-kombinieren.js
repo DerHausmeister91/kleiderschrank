@@ -58,6 +58,7 @@ function baueAnsicht(app, teilId) {
   const fest = new Set(); // Arten, die beim Würfeln bleiben
   let mitJacke = false;
   let ansageUhr;
+  let zurueckUm = -Infinity;
 
   const teilMitId = (id) => app.teile.find((teil) => teil.id === id);
   const vonArt = (art) => filtereTeile(app.teile, art, null);
@@ -131,6 +132,7 @@ function baueAnsicht(app, teilId) {
   }
 
   function zurAuswahl() {
+    zurueckUm = performance.now();
     speichern.element.hidden = true;
     auswahl.hidden = false;
     app.ueberschrift('Kombinieren');
@@ -156,7 +158,11 @@ function baueAnsicht(app, teilId) {
   });
 
   finde('#wuerfeln').addEventListener('click', wuerfeln);
-  finde('.zurueck').addEventListener('click', () => app.zeige('outfits'));
+  finde('.zurueck').addEventListener('click', () => {
+    // der zweite Tipp eines Doppeltipps auf „Zurück“ beim Speichern zählt nicht
+    if (performance.now() - zurueckUm < 500) return;
+    app.zeige('outfits');
+  });
 
   weiter.addEventListener('click', () => {
     auswahl.hidden = true;
@@ -167,20 +173,29 @@ function baueAnsicht(app, teilId) {
   // Ein Teil kann inzwischen gelöscht oder neu dazugekommen sein
   function aktualisiereAnsicht() {
     const warKleid = Boolean(kombi.Kleid);
-    let verschwunden = false;
+    let geaendert = false;
     for (const art of ARTEN) {
       if (kombi[art] && teilMitId(kombi[art])?.art !== art) {
         leere(art);
-        verschwunden = true;
+        geaendert = true;
       }
     }
     if (warKleid && !kombi.Kleid) kombi.Kleid = zufallsId('Kleid');
-    for (const art of sichtbareArten()) kombi[art] ??= zufallsId(art);
+    for (const art of sichtbareArten()) {
+      if (kombi[art]) continue;
+      kombi[art] = zufallsId(art);
+      if (kombi[art]) geaendert = true;
+    }
     zeichne();
     if (speichern.element.hidden) return;
     // ein anderes Outfit als das gezeigte darf nicht gespeichert werden: erst neu ansehen
-    if (verschwunden && !speichern.laeuft()) zurAuswahl();
-    else speichern.zeigeVorschau();
+    if (geaendert && !speichern.laeuft()) {
+      zurAuswahl();
+      // erst danach: wer gerade gespeichert hat, meldet sich sonst darüber
+      setTimeout(() => app.melde('Dein Schrank hat sich geändert. Schau dir das Outfit noch einmal an.'));
+    } else {
+      speichern.zeigeVorschau();
+    }
   }
 
   const start = app.teile.find((teil) => teil.id === teilId);
