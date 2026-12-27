@@ -22,7 +22,8 @@ function istOutfit({ id, teile, anlaesse, name, erstellt }, artVonId) {
     && new Set(anlaesse).size === anlaesse.length
     && anlaesse.every((anlass) => ANLAESSE.includes(anlass))
     // ein fehlendes Teil hat die Art undefined und fällt damit durch
-    && Array.isArray(teile) && istGueltigesOutfit(teile.map((teilId) => artVonId.get(teilId)));
+    && Array.isArray(teile) && new Set(teile).size === teile.length
+    && istGueltigesOutfit(teile.map((teilId) => artVonId.get(teilId)));
 }
 
 // immer neu gebaut: unbekannte Felder kommen weder in die Datei noch in die App

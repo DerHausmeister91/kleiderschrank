@@ -1,6 +1,6 @@
 # Digitaler Kleiderschrank: Entwurf
 
-> Entwurf der ersten Version. Später dazugekommen: Jahreszeit je Teil und die Art „Accessoire“ (höchstens eines je Outfit, auf Wunsch wie die Jacke).
+> Entwurf der ersten Version. Später dazugekommen: Jahreszeit je Teil und die Art „Accessoire“ (bis zu drei je Outfit, auf Wunsch wie die Jacke).
 
 Stand: 27.12.2026. Status: freigegeben am 27.12.2026.
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FARBEN, filtereTeile, outfitsMitTeil, istGueltigesOutfit, passendeGroesse,
   wuerfle, kannSpeichern, zufaelligesTeil, filtereOutfits, LEERE_KOMBI, kuerzeName,
-  jetzigeJahreszeit, nachJahreszeit, mitJahreszeit } from '../js/logik.js';
+  jetzigeJahreszeit, nachJahreszeit, mitJahreszeit, gleicheKombi } from '../js/logik.js';
 
 const teile = [
   { id: 'a', art: 'Oberteil', farbe: 'Rot' },
@@ -115,6 +115,38 @@ test('Accessoire nur auf Wunsch, auch zusammen mit einer Jacke', () => {
     { ...LEERE_KOMBI, Oberteil: 'o1', Unterteil: 'u1', Jacke: 'j1', Accessoire: 'a1' });
   assert.ok(istGueltigesOutfit(['Oberteil', 'Unterteil', 'Accessoire']));
   assert.ok(!istGueltigesOutfit(['Accessoire']));
+});
+const a1 = { id: 'a1', art: 'Accessoire' }, a2 = { id: 'a2', art: 'Accessoire' }, a3 = { id: 'a3', art: 'Accessoire' };
+const accessoires = (x) => [x.Accessoire, x['Accessoire 2'], x['Accessoire 3']];
+test('bis zu drei Accessoires je Outfit, von allem anderen eines', () => {
+  const mit = (n) => istGueltigesOutfit(['Kleid', ...Array(n).fill('Accessoire')]);
+  assert.deepEqual([0, 1, 3, 4].map(mit), [true, true, true, false]);
+  assert.ok(!istGueltigesOutfit(['Kleid', 'Jacke', 'Jacke']));
+  assert.ok(!istGueltigesOutfit(['Kleid', 'Accessoire 2'])); // ein Platz ist keine Art
+});
+test('kein Accessoire kommt zweimal ins Outfit, Festgehaltenes bleibt auf seinem Platz', () => {
+  const dazu = ['Accessoire', 'Accessoire 2', 'Accessoire 3'];
+  for (const x of oft(() => wuerfle([k1, a1, a2, a3], LEERE_KOMBI, nichts, dazu))) {
+    assert.deepEqual(accessoires(x).sort(), ['a1', 'a2', 'a3']);
+  }
+  const bisher = { ...LEERE_KOMBI, 'Accessoire 2': 'a1' };
+  const fest = new Set(['Accessoire 2']);
+  for (const x of oft(() => wuerfle([k1, a1, a2, a3], bisher, fest, dazu.slice(0, 2)))) {
+    assert.equal(x['Accessoire 2'], 'a1');
+    assert.ok(['a2', 'a3'].includes(x.Accessoire));
+  }
+  assert.deepEqual(accessoires(wuerfle([k1, a1], LEERE_KOMBI, nichts, dazu)), ['a1', null, null]);
+});
+test('zweites Accessoire lieber aus der falschen Jahreszeit als keines', () => {
+  const schrank = [k1, a1, { ...a2, jahreszeit: 'Winter' }];
+  const neu = wuerfle(schrank, LEERE_KOMBI, nichts, ['Accessoire', 'Accessoire 2'], Math.random, 'Sommer');
+  assert.deepEqual(accessoires(neu), ['a1', 'a2', null]);
+});
+test('vertauschte Accessoires sind dieselbe Kombination', () => {
+  const kombi = { ...LEERE_KOMBI, Kleid: 'k1', Accessoire: 'a1', 'Accessoire 2': 'a2' };
+  assert.ok(gleicheKombi(kombi, { ...kombi, Accessoire: 'a2', 'Accessoire 2': 'a1' }));
+  assert.ok(!gleicheKombi(kombi, { ...kombi, 'Accessoire 2': null }));
+  assert.ok(!gleicheKombi(kombi, { ...kombi, 'Accessoire 2': 'a3' }));
 });
 test('gezogen wird mit dem übergebenen Zufall', () => {
   assert.equal(wuerfle([o1, o2, u1], LEERE_KOMBI, nichts, [], () => 0.99).Oberteil, 'o2');

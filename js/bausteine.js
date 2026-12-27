@@ -7,7 +7,7 @@ export const LOESCHEN_FEHLER = 'Löschen hat nicht geklappt. Es ist noch alles d
 // Die Bilder eines Outfits, in der Reihenfolge der ids
 export function baueOutfitBilder(app, teileIds) {
   // flatMap: ein Teil, das es nicht mehr gibt, fällt einfach weg
-  return teileIds.flatMap((id) => {
+  const bilder = teileIds.flatMap((id) => {
     const teil = app.teile.find((t) => t.id === id);
     if (!teil) return [];
     const foto = document.createElement('img');
@@ -17,6 +17,12 @@ export function baueOutfitBilder(app, teileIds) {
     foto.src = app.fotoUrl(teil);
     return [foto];
   });
+  const amRand = (bild) => ['Jacke', 'Schuhe', 'Accessoire'].includes(bild.dataset.art);
+  if (!bilder.some(amRand)) return bilder;
+  const daneben = document.createElement('span'); // in der Kachel steckt es in einem Knopf
+  daneben.className = 'daneben';
+  daneben.append(...bilder.filter(amRand));
+  return [...bilder.filter((bild) => !amRand(bild)), daneben];
 }
 
 // Ein Auswahlfeld mit sichtbarem Namen, bei Farben mit Farbpunkt davor

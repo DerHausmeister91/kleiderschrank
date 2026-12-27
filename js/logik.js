@@ -2,6 +2,9 @@
 // Neue Anlässe und Farben gehen (Farbe auch im Test ergänzen), „wert“ ist frei.
 // Eine neue Art braucht mehr: auch das Würfeln und das Kombinieren müssen sie kennen.
 export const ARTEN = ['Oberteil', 'Unterteil', 'Kleid', 'Jacke', 'Schuhe', 'Accessoire'];
+// Ein Outfit hat je Art einen Platz, für Accessoires drei. Der erste Platz heißt wie die Art.
+export const PLAETZE = [...ARTEN, 'Accessoire 2', 'Accessoire 3'];
+export const artVon = (platz) => platz.split(' ')[0];
 // gehören nur zum Outfit, wenn man sie beim Kombinieren dazunimmt
 export const AUF_WUNSCH = ['Jacke', 'Accessoire'];
 export const ANLAESSE = ['Alltag', 'Arbeit', 'Ausgehen', 'Sport', 'Festlich'];
@@ -36,9 +39,9 @@ export function outfitsMitTeil(outfits, teilId) {
 }
 
 export function istGueltigesOutfit(arten) {
-  // doppelte oder unbekannte Arten sind nie erlaubt
-  if (new Set(arten).size !== arten.length) return false;
-  if (!arten.every((art) => ARTEN.includes(art))) return false;
+  // unbekannte Arten sind nie erlaubt, bekannte höchstens so oft, wie es Plätze gibt
+  const wieOft = (liste, art) => liste.filter((a) => a === art).length;
+  if (!arten.every((art) => wieOft(arten, art) <= wieOft(PLAETZE.map(artVon), art))) return false;
 
   const oben = arten.includes('Oberteil');
   const unten = arten.includes('Unterteil');
@@ -55,8 +58,13 @@ export function passendeGroesse(breite, hoehe, max = 800) {
 }
 
 // eingefroren, weil alle dieselbe Vorlage benutzen
-export const LEERE_KOMBI = Object.freeze(
-  { Oberteil: null, Unterteil: null, Kleid: null, Jacke: null, Schuhe: null, Accessoire: null });
+export const LEERE_KOMBI = Object.freeze(Object.fromEntries(PLAETZE.map((platz) => [platz, null])));
+
+// dieselben Teile, egal auf welchem Platz: zwei vertauschte Accessoires sind kein neues Outfit
+export function gleicheKombi(a, b) {
+  const ids = (kombi) => Object.values(kombi).filter(Boolean).sort().join();
+  return ids(a) === ids(b);
+}
 
 // zufall() liegt ab 0 und unter 1: mal Länge und abgerundet ergibt eine Stelle in der Liste
 export function zufaelligesTeil(liste, zufall) {
@@ -88,12 +96,17 @@ function ziehe(liste, zufall) {
 function einWurf(teile, bisher, fest, dazu, zufall, jahreszeit) {
   const vonArt = (...arten) => nachJahreszeit(teile.filter((teil) => arten.includes(teil.art)), jahreszeit);
   // ein inzwischen gelöschtes oder umgeändertes Teil gilt nicht als festgehalten
-  const gehalten = (art) =>
-    fest.has(art) && teile.some((teil) => teil.id === bisher[art] && teil.art === art) ? bisher[art] : null;
+  const gehalten = (platz) =>
+    fest.has(platz) && teile.some((teil) => teil.id === bisher[platz] && teil.art === artVon(platz)) ? bisher[platz] : null;
   const waehle = (art) => gehalten(art) ?? ziehe(vonArt(art), zufall);
 
   const kombi = { ...LEERE_KOMBI, Schuhe: waehle('Schuhe') };
-  for (const art of dazu) kombi[art] = waehle(art);
+  // erst alles Festgehaltene, damit kein Teil zweimal ins Outfit kommt
+  for (const platz of dazu) kombi[platz] = gehalten(platz);
+  for (const platz of dazu) {
+    const frei = teile.filter((teil) => teil.art === artVon(platz) && !Object.values(kombi).includes(teil.id));
+    kombi[platz] ??= ziehe(nachJahreszeit(frei, jahreszeit), zufall);
+  }
 
   if (gehalten('Kleid')) {
     kombi.Kleid = gehalten('Kleid');
@@ -115,12 +128,12 @@ function einWurf(teile, bisher, fest, dazu, zufall, jahreszeit) {
   return kombi;
 }
 
-// fest enthält die Arten, die so bleiben sollen wie in bisher, dazu die gewünschten aus AUF_WUNSCH
+// fest enthält die Plätze, die so bleiben sollen wie in bisher, dazu die gewünschten zusätzlichen
 export function wuerfle(teile, bisher, fest, dazu, zufall = Math.random, jahreszeit = jetzigeJahreszeit()) {
   const wurf = () => einWurf(teile, bisher, fest, dazu, zufall, jahreszeit);
   let kombi = wurf();
   // höchstens 50 neue Versuche: vielleicht gibt es nur diese eine Kombination
-  for (let i = 0; i < 50 && ARTEN.every((art) => kombi[art] === bisher[art]); i++) {
+  for (let i = 0; i < 50 && gleicheKombi(kombi, bisher); i++) {
     kombi = wurf();
   }
   return kombi;

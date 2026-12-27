@@ -105,8 +105,8 @@ function baueUebersicht(app) {
 
     const stapel = document.createElement('span');
     stapel.className = 'outfit-vorschau';
-    const fotos = baueOutfitBilder(app, outfit.teile);
-    stapel.append(...fotos);
+    stapel.append(...baueOutfitBilder(app, outfit.teile));
+    const fotos = [...stapel.querySelectorAll('img')];
 
     const titel = outfit.name || outfit.anlaesse.join(', ');
     const unterschrift = document.createElement('span');

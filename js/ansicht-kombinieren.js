@@ -1,11 +1,11 @@
-import { ANLAESSE, ARTEN, AUF_WUNSCH, LEERE_KOMBI, wuerfle, kannSpeichern, zufaelligesTeil, filtereTeile, kuerzeName,
-  nachJahreszeit, jetzigeJahreszeit } from './logik.js';
+import { ANLAESSE, AUF_WUNSCH, PLAETZE, artVon, LEERE_KOMBI, gleicheKombi, wuerfle, kannSpeichern, zufaelligesTeil, filtereTeile,
+  kuerzeName, nachJahreszeit, jetzigeJahreszeit } from './logik.js';
 import { speichereOutfit } from './speicher.js';
 import { zeigeNeues } from './ansicht-outfits.js';
 import { SPEICHERFEHLER, baueChip, baueOutfitBilder } from './bausteine.js';
 
 // Reihenfolge auf dem Bildschirm, so stehen die Teile auch im Outfit
-const REIHEN = ['Kleid', 'Oberteil', 'Unterteil', 'Schuhe', 'Jacke', 'Accessoire'];
+const REIHEN = ['Kleid', 'Oberteil', 'Unterteil', 'Schuhe', 'Jacke', 'Accessoire', 'Accessoire 2', 'Accessoire 3'];
 
 const TEXTE = {
   Oberteil: { voriges: 'Voriges Oberteil', naechstes: 'Nächstes Oberteil', leer: 'Noch kein Oberteil im Schrank' },
@@ -57,64 +57,78 @@ function baueAnsicht(app, teilId) {
   const fehlerText = finde('.fehler');
 
   let kombi = { ...LEERE_KOMBI };
-  const fest = new Set(); // Arten, die beim Würfeln bleiben
-  const dazu = new Set(); // eingeblendete Arten aus AUF_WUNSCH
+  const fest = new Set(); // Plätze, die beim Würfeln bleiben
+  const dazu = new Set(); // eingeblendete Plätze für die Arten aus AUF_WUNSCH
   let ansageUhr;
   let geaendertBeimSpeichern = false;
 
   const teilMitId = (id) => app.teile.find((teil) => teil.id === id);
   const vonArt = (art) => filtereTeile(app.teile, art, null);
-  const zufallsId = (art) => {
-    const liste = nachJahreszeit(vonArt(art), jetzigeJahreszeit());
+  // ohne die Teile, die schon auf einem anderen Platz liegen
+  const frei = (platz) => vonArt(artVon(platz)).filter((teil) =>
+    !PLAETZE.some((anderer) => anderer !== platz && kombi[anderer] === teil.id));
+  const zufallsId = (platz) => {
+    const liste = nachJahreszeit(frei(platz), jetzigeJahreszeit());
     return liste.length ? zufaelligesTeil(liste, Math.random).id : null;
   };
   // Ob „Kleid“ oder „Zweiteilig“, ergibt sich allein daraus, ob ein Kleid gewählt ist
-  const sichtbareArten = () => REIHEN.filter((art) =>
-    art === 'Kleid' ? kombi.Kleid
-      : AUF_WUNSCH.includes(art) ? dazu.has(art)
-        : art === 'Schuhe' || !kombi.Kleid);
-  const gewaehlteIds = () => REIHEN.map((art) => kombi[art]).filter(Boolean);
+  const sichtbarePlaetze = () => REIHEN.filter((platz) =>
+    platz === 'Kleid' ? kombi.Kleid
+      : AUF_WUNSCH.includes(artVon(platz)) ? dazu.has(platz)
+        : platz === 'Schuhe' || !kombi.Kleid);
+  // der nächste leere Platz; keiner, wenn alle belegt sind oder kein weiteres Teil da ist
+  const naechsterPlatz = (art) => {
+    const plaetze = PLAETZE.filter((platz) => artVon(platz) === art);
+    const platz = plaetze.find((p) => !dazu.has(p));
+    return platz && (frei(platz).length || !plaetze.some((p) => dazu.has(p))) ? platz : undefined;
+  };
+  const gewaehlteIds = () => REIHEN.map((platz) => kombi[platz]).filter(Boolean);
 
-  const reihen = Object.fromEntries(REIHEN.map((art) => [art, baueReihe(app, art, {
+  const reihen = Object.fromEntries(REIHEN.map((platz) => [platz, baueReihe(app, platz, {
     blaettere(schritt) {
-      const liste = vonArt(art);
+      const liste = frei(platz);
       if (liste.length < 2) return;
-      const stelle = liste.findIndex((teil) => teil.id === kombi[art]);
-      kombi = { ...kombi, [art]: liste[(stelle + schritt + liste.length) % liste.length].id };
+      const stelle = liste.findIndex((teil) => teil.id === kombi[platz]);
+      kombi = { ...kombi, [platz]: liste[(stelle + schritt + liste.length) % liste.length].id };
       zeichne();
-      sageAn([art]);
+      sageAn([platz]);
     },
     halte() {
-      if (!fest.delete(art)) fest.add(art);
+      if (!fest.delete(platz)) fest.add(platz);
       zeichne();
     },
+    entferne() {
+      dazu.delete(platz);
+      leere(platz);
+      zeichne();
+      sageAn();
+      // die Reihe ist weg: weiter beim Knopf, der sie zurückholt
+      dazuKnoepfe.querySelector(`[data-art="${artVon(platz)}"]`).focus();
+    },
   })]));
-  finde('.reihen').append(...REIHEN.map((art) => reihen[art].element));
+  finde('.reihen').append(...REIHEN.map((platz) => reihen[platz].element));
 
   const speichern = baueSpeicherSchritt(app, gewaehlteIds, nachFehler);
   element.append(speichern.element);
 
   function zeichne() {
-    const sichtbar = sichtbareArten();
-    for (const art of REIHEN) {
-      reihen[art].element.hidden = !sichtbar.includes(art);
-      reihen[art].zeichne(vonArt(art), kombi[art], fest.has(art));
+    const sichtbar = sichtbarePlaetze();
+    for (const platz of REIHEN) {
+      reihen[platz].element.hidden = !sichtbar.includes(platz);
+      reihen[platz].zeichne(frei(platz), kombi[platz], fest.has(platz));
     }
     umschalter.hidden = !vonArt('Kleid').length;
     for (const knopf of umschalter.children) {
       knopf.setAttribute('aria-pressed', Boolean(knopf.dataset.kleid) === Boolean(kombi.Kleid));
     }
-    for (const knopf of dazuKnoepfe.children) {
-      const { art } = knopf.dataset;
-      knopf.textContent = dazu.has(art) ? `${art} weg` : `+ ${art} dazu`;
-    }
+    for (const knopf of dazuKnoepfe.children) knopf.hidden = !naechsterPlatz(knopf.dataset.art);
     weiter.disabled = !kannSpeichern(kombi, app.teile);
   }
 
   // VoiceOver liest vor, was jetzt zu sehen ist
-  function sageAn(arten = sichtbareArten()) {
-    const text = arten.filter((art) => kombi[art])
-      .map((art) => `${art} ${teilMitId(kombi[art]).farbe}`).join(', ');
+  function sageAn(plaetze = sichtbarePlaetze()) {
+    const text = plaetze.filter((platz) => kombi[platz])
+      .map((platz) => `${platz} ${teilMitId(kombi[platz]).farbe}`).join(', ');
     // erst leeren und kurz warten, sonst bleibt derselbe Text ein zweites Mal stumm
     ansage.textContent = '';
     clearTimeout(ansageUhr);
@@ -123,16 +137,18 @@ function baueAnsicht(app, teilId) {
 
   function wuerfeln() {
     const neu = wuerfle(app.teile, kombi, fest, dazu);
-    const gleich = ARTEN.every((art) => neu[art] === kombi[art]);
+    if (gleicheKombi(neu, kombi)) {
+      app.melde('Mehr Kombinationen gibt es gerade nicht.');
+      return;
+    }
     kombi = neu;
     zeichne();
-    if (gleich) app.melde('Mehr Kombinationen gibt es gerade nicht.');
-    else sageAn();
+    sageAn();
   }
 
-  function leere(art) {
-    kombi = { ...kombi, [art]: null };
-    fest.delete(art);
+  function leere(platz) {
+    kombi = { ...kombi, [platz]: null };
+    fest.delete(platz);
   }
 
   function zurAuswahl() {
@@ -171,13 +187,11 @@ function baueAnsicht(app, teilId) {
     const knopf = document.createElement('button');
     knopf.type = 'button';
     knopf.dataset.art = art;
+    knopf.textContent = `+ ${art} dazu`;
     knopf.addEventListener('click', () => {
-      if (dazu.delete(art)) {
-        leere(art);
-      } else {
-        dazu.add(art);
-        kombi = { ...kombi, [art]: zufallsId(art) };
-      }
+      const platz = naechsterPlatz(art);
+      dazu.add(platz);
+      kombi = { ...kombi, [platz]: zufallsId(platz) };
       zeichne();
       sageAn();
     });
@@ -197,17 +211,19 @@ function baueAnsicht(app, teilId) {
   function aktualisiereAnsicht() {
     const warKleid = Boolean(kombi.Kleid);
     let geaendert = false;
-    for (const art of ARTEN) {
-      if (kombi[art] && teilMitId(kombi[art])?.art !== art) {
-        leere(art);
+    for (const platz of PLAETZE) {
+      if (kombi[platz] && teilMitId(kombi[platz])?.art !== artVon(platz)) {
+        leere(platz);
         geaendert = true;
       }
     }
     if (warKleid && !kombi.Kleid) kombi.Kleid = zufallsId('Kleid');
-    for (const art of sichtbareArten()) {
-      if (kombi[art]) continue;
-      kombi[art] = zufallsId(art);
-      if (kombi[art]) geaendert = true;
+    for (const platz of sichtbarePlaetze()) {
+      if (kombi[platz]) continue;
+      kombi[platz] = zufallsId(platz);
+      if (kombi[platz]) geaendert = true;
+      // die übrigen Accessoires liegen schon auf anderen Plätzen
+      else if (dazu.has(platz) && vonArt(artVon(platz)).length) dazu.delete(platz);
     }
     zeichne();
     if (speichern.element.hidden) return;
@@ -237,9 +253,12 @@ function baueAnsicht(app, teilId) {
 
 // ---------- Eine Reihe: Teil in der Mitte, Nachbarn links und rechts ----------
 
-function baueReihe(app, art, { blaettere, halte }) {
+function baueReihe(app, platz, { blaettere, halte, entferne }) {
+  const art = artVon(platz);
   const element = document.createElement('div');
   element.className = 'reihe';
+  element.setAttribute('role', 'group');
+  element.setAttribute('aria-label', platz);
   // fester Text ohne Daten
   element.innerHTML = `
     <button type="button" class="nachbar voriges"><img alt="" draggable="false"></button>
@@ -253,17 +272,23 @@ function baueReihe(app, art, { blaettere, halte }) {
         <path class="auf" d="M8 11V7a4 4 0 0 1 7.6-1.7"/>
       </svg>
     </button>
+    <button type="button" class="entfernen">
+      <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+    </button>
   `;
-  const [voriges, mitte, naechstes, leer, festKnopf] = element.children;
+  const [voriges, mitte, naechstes, leer, festKnopf, entfernenKnopf] = element.children;
   voriges.setAttribute('aria-label', TEXTE[art].voriges);
   naechstes.setAttribute('aria-label', TEXTE[art].naechstes);
   // der Name bleibt gleich, den Zustand sagt aria-pressed
-  festKnopf.setAttribute('aria-label', `${art} festhalten`);
+  festKnopf.setAttribute('aria-label', `${platz} festhalten`);
   leer.textContent = TEXTE[art].leer;
+  if (AUF_WUNSCH.includes(art)) entfernenKnopf.setAttribute('aria-label', `${platz} entfernen`);
+  else entfernenKnopf.remove();
 
   voriges.addEventListener('click', () => blaettere(-1));
   naechstes.addEventListener('click', () => blaettere(1));
   festKnopf.addEventListener('click', halte);
+  entfernenKnopf.addEventListener('click', entferne);
 
   // Wischen: überwiegend waagerecht und weiter als 40 px
   let beginn = null;

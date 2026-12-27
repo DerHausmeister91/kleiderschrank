@@ -89,6 +89,14 @@ const teilVon = (id, art, foto = bild(id)) => ({ id, art, farbe: 'Rot', foto });
 const outfitVon = (id, teile, name = '') => ({ id, teile, anlaesse: ['Sport'], name, erstellt: 1 });
 const ids = (liste) => liste.map((eintrag) => eintrag.id);
 
+test('Outfit mit drei Accessoires übersteht die Sicherung, dasselbe Teil zweimal nicht', async () => {
+  globalThis.createImageBitmap = lesbar;
+  const teile = [teilVon('k', 'Kleid'), ...['x', 'y', 'z'].map((id) => teilVon(id, 'Accessoire'))];
+  const gut = outfitVon('a', ['k', 'x', 'y', 'z']);
+  const datei = await erstelleSicherung(teile, [gut, outfitVon('b', ['k', 'x', 'x'])]);
+  assert.deepEqual(pruefeSicherung(await datei.text()).outfits, [gut]);
+});
+
 test('Outfit mit Accessoire und mehreren Anlässen übersteht die Sicherung', async () => {
   globalThis.createImageBitmap = lesbar;
   const outfit = { ...outfitVon('a', ['k', 'x']), anlaesse: ['Alltag', 'Arbeit'] };
