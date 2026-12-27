@@ -125,3 +125,8 @@ test('Deine Aufgabe: zufälliges Teil', () => {
   assert.equal(zufaelligesTeil(liste, () => 0.5), 'b');
   assert.equal(zufaelligesTeil(liste, () => 0.99), 'c');
 });
+test('ohne Oberteile und Kleider kommt trotzdem ein Unterteil', () => {
+  assert.deepEqual(wuerfle([u1], LEERE_KOMBI, nichts, false), { ...LEERE_KOMBI, Unterteil: 'u1' });
+  assert.deepEqual(wuerfle([u1, s1], LEERE_KOMBI, nichts, false),
+    { ...LEERE_KOMBI, Unterteil: 'u1', Schuhe: 's1' });
+});

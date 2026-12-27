@@ -89,7 +89,7 @@ function einWurf(teile, bisher, fest, mitJacke, zufall) {
     const id = ziehe(auswahl, zufall);
     if (kleider.some((teil) => teil.id === id)) {
       kombi.Kleid = id;
-    } else if (id) {
+    } else {
       kombi.Oberteil = id;
       kombi.Unterteil = waehle('Unterteil');
     }
