@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FARBEN, filtereTeile, outfitsMitTeil, istGueltigesOutfit, passendeGroesse,
   wuerfle, kannSpeichern, zufaelligesTeil, filtereOutfits, LEERE_KOMBI, kuerzeName,
-  jetzigeJahreszeit, nachJahreszeit, mitJahreszeit, gleicheKombi } from '../js/logik.js';
+  jetzigeJahreszeit, nachJahreszeit, mitJahreszeit, gleicheKombi, freieTeile, naechsterPlatz } from '../js/logik.js';
 
 const teile = [
   { id: 'a', art: 'Oberteil', farbe: 'Rot' },
@@ -136,6 +136,19 @@ test('kein Accessoire kommt zweimal ins Outfit, Festgehaltenes bleibt auf seinem
     assert.ok(['a2', 'a3'].includes(x.Accessoire));
   }
   assert.deepEqual(accessoires(wuerfle([k1, a1], LEERE_KOMBI, nichts, dazu)), ['a1', null, null]);
+});
+test('beim Wischen fehlen nur die Teile, die auf einem anderen Platz liegen', () => {
+  const kombi = { ...LEERE_KOMBI, Kleid: 'k1', Accessoire: 'a1', 'Accessoire 2': 'a2' };
+  assert.deepEqual(ids(freieTeile([k1, a1, a2, a3], kombi, 'Accessoire')), ['a1', 'a3']);
+  assert.deepEqual(ids(freieTeile([k1, a1, a2, a3], kombi, 'Accessoire 3')), ['a3']);
+});
+test('wohin das nächste Accessoire kommt', () => {
+  const kombi = { ...LEERE_KOMBI, Accessoire: 'a1', 'Accessoire 3': 'a3' };
+  const platz = (teile, dazu, k = kombi) => naechsterPlatz(teile, k, new Set(dazu), 'Accessoire');
+  assert.equal(platz([a1, a2, a3], ['Accessoire', 'Accessoire 3']), 'Accessoire 2'); // die Lücke
+  assert.equal(platz([a1, a3], ['Accessoire', 'Accessoire 3']), undefined); // kein weiteres Teil
+  assert.equal(platz([a1, a2, a3], ['Accessoire', 'Accessoire 2', 'Accessoire 3']), undefined); // alles belegt
+  assert.equal(platz([], [], LEERE_KOMBI), 'Accessoire'); // die erste Reihe sagt, dass keins da ist
 });
 test('zweites Accessoire lieber aus der falschen Jahreszeit als keines', () => {
   const schrank = [k1, a1, { ...a2, jahreszeit: 'Winter' }];

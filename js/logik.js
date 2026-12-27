@@ -89,6 +89,20 @@ export function nachJahreszeit(liste, jahreszeit) {
   return passend.length ? passend : liste;
 }
 
+// Was auf diesen Platz passt, ohne die Teile, die schon auf einem anderen liegen
+export function freieTeile(teile, kombi, platz) {
+  return teile.filter((teil) => teil.art === artVon(platz)
+    && !PLAETZE.some((anderer) => anderer !== platz && kombi[anderer] === teil.id));
+}
+
+// Der nächste leere Platz einer Art; keiner, wenn alle belegt sind oder kein weiteres Teil da ist
+export function naechsterPlatz(teile, kombi, dazu, art) {
+  const plaetze = PLAETZE.filter((platz) => artVon(platz) === art);
+  const leer = plaetze.find((platz) => !dazu.has(platz));
+  const erster = !plaetze.some((platz) => dazu.has(platz)); // darf auch ohne Teil aufgehen und das sagen
+  return leer && (erster || freieTeile(teile, kombi, leer).length) ? leer : undefined;
+}
+
 function ziehe(liste, zufall) {
   return liste.length ? zufaelligesTeil(liste, zufall).id : null;
 }
@@ -103,10 +117,7 @@ function einWurf(teile, bisher, fest, dazu, zufall, jahreszeit) {
   const kombi = { ...LEERE_KOMBI, Schuhe: waehle('Schuhe') };
   // erst alles Festgehaltene, damit kein Teil zweimal ins Outfit kommt
   for (const platz of dazu) kombi[platz] = gehalten(platz);
-  for (const platz of dazu) {
-    const frei = teile.filter((teil) => teil.art === artVon(platz) && !Object.values(kombi).includes(teil.id));
-    kombi[platz] ??= ziehe(nachJahreszeit(frei, jahreszeit), zufall);
-  }
+  for (const platz of dazu) kombi[platz] ??= ziehe(nachJahreszeit(freieTeile(teile, kombi, platz), jahreszeit), zufall);
 
   if (gehalten('Kleid')) {
     kombi.Kleid = gehalten('Kleid');

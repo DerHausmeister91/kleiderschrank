@@ -1,11 +1,12 @@
 import { ANLAESSE, AUF_WUNSCH, PLAETZE, artVon, LEERE_KOMBI, gleicheKombi, wuerfle, kannSpeichern, zufaelligesTeil, filtereTeile,
-  kuerzeName, nachJahreszeit, jetzigeJahreszeit } from './logik.js';
+  kuerzeName, freieTeile, naechsterPlatz, nachJahreszeit, jetzigeJahreszeit } from './logik.js';
 import { speichereOutfit } from './speicher.js';
 import { zeigeNeues } from './ansicht-outfits.js';
 import { SPEICHERFEHLER, baueChip, baueOutfitBilder } from './bausteine.js';
 
 // Reihenfolge auf dem Bildschirm, so stehen die Teile auch im Outfit
-const REIHEN = ['Kleid', 'Oberteil', 'Unterteil', 'Schuhe', 'Jacke', 'Accessoire', 'Accessoire 2', 'Accessoire 3'];
+const REIHEN = ['Kleid', 'Oberteil', 'Unterteil', 'Schuhe',
+  ...PLAETZE.filter((platz) => AUF_WUNSCH.includes(artVon(platz)))];
 
 const TEXTE = {
   Oberteil: { voriges: 'Voriges Oberteil', naechstes: 'Nächstes Oberteil', leer: 'Noch kein Oberteil im Schrank' },
@@ -64,9 +65,7 @@ function baueAnsicht(app, teilId) {
 
   const teilMitId = (id) => app.teile.find((teil) => teil.id === id);
   const vonArt = (art) => filtereTeile(app.teile, art, null);
-  // ohne die Teile, die schon auf einem anderen Platz liegen
-  const frei = (platz) => vonArt(artVon(platz)).filter((teil) =>
-    !PLAETZE.some((anderer) => anderer !== platz && kombi[anderer] === teil.id));
+  const frei = (platz) => freieTeile(app.teile, kombi, platz);
   const zufallsId = (platz) => {
     const liste = nachJahreszeit(frei(platz), jetzigeJahreszeit());
     return liste.length ? zufaelligesTeil(liste, Math.random).id : null;
@@ -76,12 +75,6 @@ function baueAnsicht(app, teilId) {
     platz === 'Kleid' ? kombi.Kleid
       : AUF_WUNSCH.includes(artVon(platz)) ? dazu.has(platz)
         : platz === 'Schuhe' || !kombi.Kleid);
-  // der nächste leere Platz; keiner, wenn alle belegt sind oder kein weiteres Teil da ist
-  const naechsterPlatz = (art) => {
-    const plaetze = PLAETZE.filter((platz) => artVon(platz) === art);
-    const platz = plaetze.find((p) => !dazu.has(p));
-    return platz && (frei(platz).length || !plaetze.some((p) => dazu.has(p))) ? platz : undefined;
-  };
   const gewaehlteIds = () => REIHEN.map((platz) => kombi[platz]).filter(Boolean);
 
   const reihen = Object.fromEntries(REIHEN.map((platz) => [platz, baueReihe(app, platz, {
@@ -121,7 +114,9 @@ function baueAnsicht(app, teilId) {
     for (const knopf of umschalter.children) {
       knopf.setAttribute('aria-pressed', Boolean(knopf.dataset.kleid) === Boolean(kombi.Kleid));
     }
-    for (const knopf of dazuKnoepfe.children) knopf.hidden = !naechsterPlatz(knopf.dataset.art);
+    for (const knopf of dazuKnoepfe.children) {
+      knopf.hidden = !naechsterPlatz(app.teile, kombi, dazu, knopf.dataset.art);
+    }
     weiter.disabled = !kannSpeichern(kombi, app.teile);
   }
 
@@ -189,7 +184,7 @@ function baueAnsicht(app, teilId) {
     knopf.dataset.art = art;
     knopf.textContent = `+ ${art} dazu`;
     knopf.addEventListener('click', () => {
-      const platz = naechsterPlatz(art);
+      const platz = naechsterPlatz(app.teile, kombi, dazu, art);
       dazu.add(platz);
       kombi = { ...kombi, [platz]: zufallsId(platz) };
       zeichne();

@@ -27,8 +27,11 @@ Du brauchst Python und Node.js.
 
 ```
 python -m http.server 8000 --bind 127.0.0.1
+npm install
 npm test
 ```
+
+`npm install` brauchst du nur einmal: Es holt das Paket für die Tests. GitHub startet die Tests bei jedem Hochladen auch selbst.
 
 Die App läuft dann unter <http://localhost:8000>. Mit `?offline` am Ende der Adresse probierst du den Start ohne Internet aus. Danach wirst du den Service Worker so wieder los: F12 → „Anwendung“ → „Service Worker“ → „Registrierung aufheben“ (Unregister).
 
@@ -54,4 +57,5 @@ Die App läuft dann unter <http://localhost:8000>. Mit `?offline` am Ende der Ad
 | `icon.svg`, `icon-180.png`, `icon-512.png` | Symbole |
 | `test/` | automatische Tests |
 | `docs/` | Entwurf und Bauplan |
-| `package.json` | das Kommando `npm test` |
+| `package.json`, `package-lock.json` | das Kommando `npm test` und das Paket dafür |
+| `.github/workflows/test.yml` | startet die Tests auf GitHub |
