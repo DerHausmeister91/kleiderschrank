@@ -109,7 +109,7 @@ export function baueSicherung(app) {
     // ein leerer Schrank hat nichts zu sichern
     vorbereiten.hidden = app.teile.length === 0 || datei !== null;
     speichern.hidden = datei === null;
-    auswahl.hidden = datum.hidden = neu !== null;
+    auswahl.hidden = datum.hidden = fehlt.hidden = neu !== null;
     nachfragen.hidden = neu === null;
     datum.textContent = leseDatum();
   }
