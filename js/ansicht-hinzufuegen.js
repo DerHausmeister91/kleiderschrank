@@ -1,9 +1,9 @@
 import { ARTEN, FARBEN } from './logik.js';
 import { verkleinere } from './foto.js';
 import { speichereTeil } from './speicher.js';
+import { SPEICHERFEHLER, baueChip } from './bausteine.js';
 
 const ERFOLGSMELDUNG = 'Schrank ein Stück voller.';
-const SPEICHERFEHLER = 'Speichern hat nicht geklappt. Vielleicht ist der Speicher deines iPhones voll. Deine Eingaben sind noch da.';
 
 // Das Formular wird nur einmal gebaut. So bleiben die Eingaben beim Bereichswechsel
 // erhalten, und ein laufendes Speichern lässt sich nicht ein zweites Mal starten.
@@ -128,26 +128,4 @@ function baueFormular(app) {
   });
 
   return form;
-}
-
-// Ein Auswahlfeld mit sichtbarem Namen, bei Farben mit Farbpunkt davor
-function baueChip(gruppe, name, farbwert) {
-  const chip = document.createElement('label');
-  chip.className = 'chip';
-
-  const feld = document.createElement('input');
-  feld.type = 'radio';
-  feld.name = gruppe;
-  feld.value = name;
-  chip.append(feld);
-
-  if (farbwert) {
-    const punkt = document.createElement('span');
-    punkt.className = 'farbpunkt';
-    punkt.style.background = farbwert;
-    chip.append(punkt);
-  }
-
-  chip.append(name);
-  return chip;
 }

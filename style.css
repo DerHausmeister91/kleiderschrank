@@ -276,3 +276,134 @@ button.neben {
   background: var(--flaeche);
   color: var(--text);
 }
+
+/* Kombinieren */
+.kopfzeile {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.umschalter { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+
+.umschalter button {
+  border: 2px solid var(--linie);
+  border-radius: 1.5rem;
+  padding: 0.4rem 0.8rem;
+  background: var(--flaeche);
+  color: var(--text);
+}
+
+.umschalter button[aria-pressed="true"] {
+  border-color: var(--text);
+  font-weight: 700;
+}
+
+.zurueck, .jacke {
+  border: 0;
+  background: none;
+  color: var(--akzent);
+  font-weight: 600;
+}
+
+.zurueck { margin-left: auto; }
+.jacke { display: block; width: 100%; }
+
+.reihe {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+  grid-template-rows: 100%;
+  height: clamp(6.5rem, 15vh, 9rem);
+  margin-bottom: 0.5rem;
+  border-radius: 0.875rem;
+  background: var(--flaeche);
+  touch-action: pan-y; /* hoch und runter scrollt, waagerecht gehört dem Wischen */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.reihe > * { grid-row: 1; min-height: 0; }
+
+.reihe img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  -webkit-touch-callout: none; /* langes Drücken öffnet sonst das Bildmenü */
+}
+
+.mitte { grid-column: 2; padding: 0.25rem 0; }
+
+/* unten ausgerichtet: oben rechts sitzt „Festhalten“ */
+.nachbar {
+  align-self: end;
+  height: calc(100% - 44px);
+  border: 0;
+  background: none;
+  padding: 0.25rem;
+}
+
+.nachbar img { opacity: 0.4; }
+.voriges { grid-column: 1; }
+.naechstes { grid-column: 3; }
+
+.leer {
+  grid-column: 1 / -1;
+  align-self: center;
+  margin: 0;
+  padding: 0 1rem;
+  text-align: center;
+  color: var(--text-leise);
+}
+
+.fest {
+  position: absolute;
+  top: 0;
+  right: 0;
+  border: 0;
+  border-radius: 0.875rem;
+  background: none;
+  color: var(--text-leise);
+}
+
+.fest[aria-pressed="true"] { color: var(--akzent); font-weight: 700; }
+
+.nebeneinander { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.nebeneinander button { flex: 1; }
+
+.outfit-vorschau {
+  display: flex;
+  flex-direction: column;
+  height: 15rem;
+  padding: 0.5rem;
+  border-radius: 0.875rem;
+  background: var(--flaeche);
+}
+
+.outfit-vorschau img {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
+}
+
+.abstand { margin-top: 1rem; }
+input[type="text"] {
+  width: 100%;
+  border: 2px solid var(--linie);
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
+
+/* nicht zu sehen, aber VoiceOver liest es vor */
+.nur-vorlesen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -20,7 +20,7 @@ const fotoUrls = new Map(); // Teil-id → Objekt-URL
 let meldungsUhr;
 let aktuell; // der sichtbare Bereich
 
-const app = { teile: [], outfits: [], zeige, neuLaden, fotoUrl, melde };
+const app = { teile: [], outfits: [], zeige, ueberschrift, neuLaden, fotoUrl, melde };
 
 function zeige(bereich, daten) {
   // Kombinieren hat keinen eigenen Knopf und gehört zu Outfits
@@ -30,8 +30,13 @@ function zeige(bereich, daten) {
     else knopf.removeAttribute('aria-current');
   }
   aktuell = bereich;
-  titel.textContent = BEREICHE[bereich].titel;
   BEREICHE[bereich].ansicht.zeige(inhalt, app, daten);
+  ueberschrift(BEREICHE[bereich].titel);
+}
+
+// auch für Schritte innerhalb eines Bereichs: neue Überschrift, Fokus darauf, nach oben
+function ueberschrift(text) {
+  titel.textContent = text;
   titel.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }

@@ -41,6 +41,7 @@ function baueSchrank(app) {
         <select id="teil-farbe"></select>
         <div class="knoepfe">
           <button type="button" class="haupt" id="aendern">Ändern</button>
+          <button type="button" class="neben" id="kombinieren">Damit kombinieren</button>
           <button type="button" class="neben" id="loeschen">Löschen</button>
           <button type="button" class="neben" id="schliessen">Schließen</button>
         </div>
@@ -186,6 +187,11 @@ function baueSchrank(app) {
       app.teile = app.teile.map((teil) => (teil.id === neu.id ? neu : teil));
     });
     fertig('Geändert.');
+  });
+
+  finde('#kombinieren').addEventListener('click', () => {
+    dialog.close(); // nicht gespeicherte Änderungen verfallen
+    app.zeige('kombinieren', { teilId: offen.id });
   });
 
   finde('#loeschen').addEventListener('click', () => {
