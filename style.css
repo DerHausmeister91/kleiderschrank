@@ -33,7 +33,7 @@ header {
 }
 
 h1 { margin: 0; font-size: 1.5rem; }
-h1:focus { outline: none; }
+h1:focus, h2:focus { outline: none; }
 
 main {
   flex: 1;
@@ -255,7 +255,7 @@ dialog .feldname { margin-top: 0.75rem; }
 .gross {
   display: block;
   width: 100%;
-  height: 40vh;
+  height: 34vh; /* so passen auch die Knöpfe darunter auf den Bildschirm */
   border-radius: 0.875rem;
   background: var(--flaeche);
   object-fit: contain;

@@ -34,7 +34,8 @@ function baueSchrank(app) {
 
     <dialog aria-labelledby="dialog-titel">
       <div id="ansehen">
-        <h2 id="dialog-titel">Dein Teil</h2>
+        <!-- autofocus hier, sonst klappt beim iPhone sofort das Menü „Art“ auf -->
+        <h2 id="dialog-titel" tabindex="-1" autofocus>Dein Teil</h2>
         <img class="gross" alt="">
         <label class="feldname" for="teil-art">Art</label>
         <select id="teil-art"></select>
@@ -245,7 +246,7 @@ function baueSchrank(app) {
   dialog.addEventListener('close', () => {
     const ziel = kachelVon(offen.id)
       ?? raster.children[Math.min(platz, raster.children.length - 1)]
-      ?? (app.teile.length ? filterArt : erstesTeil);
+      ?? (app.teile.length ? document.querySelector('#titel') : erstesTeil);
     ziel.focus();
   });
 
