@@ -102,6 +102,7 @@ function baueFormular(app) {
     };
     speichert = true;
     speicherFehler.textContent = '';
+    fotoFehler.textContent = '';
     aktualisiere();
 
     try {
