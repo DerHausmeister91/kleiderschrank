@@ -63,7 +63,7 @@ Weißes Oberteil über hellgrüner Hose (`#BFE0D0`) auf grünem Verlauf (`#2C7A6
 - **Zweiteilig/Kleid:** ein zusammenhängender Umschalter.
 - **Kombinieren:** Schloss statt „Festhalten“, offen oder geschlossen, mindestens 44 mal 44 Punkte. VoiceOver liest weiter „Oberteil festhalten“. „Würfeln“ steht rechts, „Speichern“ links. „Zurück“ steht links über dem Titel und heißt „Outfits“. Beim Speichern führt es zum Kombinieren und heißt auch so **(Vorschlag)**.
 - **Teil- und Outfit-Details:** öffnen sich als Blatt von unten. Ein sichtbarer Knopf zum Schließen bleibt, Wischen zum Schließen gibt es nicht **(Vorschlag)**.
-- **Löschen:** rote Schrift, die Rückfrage bleibt.
+- **Löschen:** rote Schrift, die Rückfrage bleibt. Auch „Ersetzen“ beim Einlesen einer Sicherung ist rot, weil es den ganzen Inhalt löscht **(Vorschlag)**.
 - **Bewegung:** nur das Blatt von unten. Bei „Bewegung reduzieren“ erscheint es sofort **(Vorschlag)**.
 
 ## Fertig, wenn

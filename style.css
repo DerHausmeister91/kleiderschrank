@@ -1,10 +1,51 @@
+/* Alle Farben der App. Der Dunkelmodus darunter überschreibt nur, was sich ändert.
+   Hier geändert? „npm test“ prüft, ob noch alles gut lesbar ist. */
 :root {
-  --akzent: #8a2f4b; /* Hauptfarbe der App; dunkel, damit weiße Schrift lesbar bleibt */
-  --hintergrund: #eef0f2;
-  --flaeche: #fff;
-  --text: #20252b;
-  --text-leise: #5b646d;
-  --linie: #d9dde1;
+  color-scheme: light dark; /* auch Tastatur und Auswahlmenüs des iPhones passen sich an */
+
+  --akzent: #1F5B49; /* Hauptfarbe: nur Hauptknöpfe, Links und Ausgewähltes */
+  --auf-akzent: #FFFFFF; /* Schrift auf der Hauptfarbe */
+  --akzent-zart: #E1EBE5; /* Nebenknöpfe */
+  --hintergrund: #F3F4F0; /* steht auch in index.html und im Manifest */
+  --blatt: #F3F4F0; /* Blatt, das von unten kommt */
+  --flaeche: #FFFFFF; /* Felder und Auswahlknöpfe */
+  --leiste: #FBFBF9;
+  --mulde: #E4E6E0; /* Rille des Umschalters */
+  --umschalter-an: #FFFFFF;
+  --text: #1B1F1D;
+  --text-leise: #666D68;
+  --linie: #D9DCD5;
+  --fehler: #A4001D; /* nur Fehler und Löschen */
+
+  /* Hinter Kleidung ist es immer hell, sonst wäre Schwarz im Dunkelmodus nicht zu sehen.
+     Darum gelten die Farben darauf in beiden Modi. */
+  --kachel: #FFFFFF;
+  --auf-kachel: #1B1F1D;
+  --auf-kachel-leise: #4F5752;
+  --kachel-akzent: #1F5B49;
+  --auf-kachel-akzent: #FFFFFF;
+  --kachel-zart: #E1EBE5;
+
+  --rand: min(1rem, 5vw); /* seitlicher Abstand; wächst bei großer Schrift nicht mit, sonst fehlt der Platz den Wörtern */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --akzent: #8CCDB3;
+    --auf-akzent: #0E2A20;
+    --akzent-zart: #26352F;
+    --hintergrund: #0F1211;
+    --blatt: #171C1A;
+    --flaeche: #1D2220;
+    --leiste: #151917;
+    --mulde: #1D2220;
+    --umschalter-an: #3A4540;
+    --text: #F1F4F2;
+    --text-leise: #9BA5A0;
+    --linie: #2C3330;
+    --fehler: #FF9C9C;
+    --kachel: #D5DAD5;
+  }
 }
 
 /* Nur iPhone: übernimmt die eingestellte Schriftgröße, alle rem-Maße wachsen mit */
@@ -29,15 +70,16 @@ body {
 }
 
 header {
-  padding: calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) 0.5rem calc(1rem + env(safe-area-inset-left));
+  padding: calc(1rem + env(safe-area-inset-top)) calc(var(--rand) + env(safe-area-inset-right)) 0.5rem calc(var(--rand) + env(safe-area-inset-left));
 }
 
-h1 { margin: 0; font-size: 1.5rem; }
+/* höchstens 14vw: so passt „Kombinieren“ auch bei sehr großer Schrift in eine Zeile */
+h1 { margin: 0; font-size: min(2rem, 14vw); line-height: 1.2; letter-spacing: -0.02em; }
 h1:focus, h2:focus { outline: none; }
 
 main {
   flex: 1;
-  padding: 0.5rem calc(1rem + env(safe-area-inset-right)) 1rem calc(1rem + env(safe-area-inset-left));
+  padding: 0.5rem calc(var(--rand) + env(safe-area-inset-right)) 1rem calc(var(--rand) + env(safe-area-inset-left));
 }
 
 a { color: var(--akzent); }
@@ -50,13 +92,26 @@ button, input, select {
   touch-action: manipulation; /* schnelles Doppeltippen zoomt sonst hinein */
 }
 
-button.haupt {
+button.haupt, button.neben {
   border: 0;
-  border-radius: 0.75rem;
-  padding: 0.6rem 1rem;
-  background: var(--akzent);
-  color: #fff;
+  border-radius: 1rem;
+  padding: 0.75rem var(--rand);
   font-weight: 600;
+}
+
+button.haupt { background: var(--akzent); color: var(--auf-akzent); }
+button.neben { background: var(--akzent-zart); color: var(--akzent); }
+button.gefahr { background: var(--flaeche); color: var(--fehler); }
+
+.symbol {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* sticky statt fixed: die Leiste bleibt unten und verdeckt am Seitenende trotzdem nichts */
@@ -68,34 +123,42 @@ button.haupt {
 nav {
   display: flex;
   flex-wrap: wrap; /* bei großer Schrift rutschen Knöpfe in die nächste Zeile */
-  background: var(--flaeche);
+  background: var(--leiste);
   border-top: 1px solid var(--linie);
   padding: 0.25rem env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
 nav button {
   flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
   border: 0;
   background: none;
-  padding: 0.6rem 0.5rem;
+  padding: 0.35rem 0.5rem;
   color: var(--text-leise);
+  font-size: max(0.72rem, 11px); /* wie bei Apple: klein, weil das Symbol mithilft */
+  font-weight: 600;
 }
 
 nav button[aria-current="page"] {
   color: var(--akzent);
-  font-weight: 700;
 }
+
+/* das gewählte Symbol ist gefüllt: zu sehen auch ohne Farbsehen */
+nav button[aria-current="page"] .symbol { fill: currentColor; fill-opacity: 0.25; }
 
 #meldung {
   position: absolute;
   bottom: 100%;
-  left: calc(1rem + env(safe-area-inset-left));
-  right: calc(1rem + env(safe-area-inset-right));
+  left: calc(var(--rand) + env(safe-area-inset-left));
+  right: calc(var(--rand) + env(safe-area-inset-right));
   margin: 0 0 0.5rem;
   padding: 0.75rem 1rem;
-  border-radius: 0.75rem;
+  border-radius: 1rem;
   background: var(--text);
-  color: #fff;
+  color: var(--hintergrund);
   text-align: center;
   pointer-events: none;
 }
@@ -112,9 +175,9 @@ nav button[aria-current="page"] {
   justify-content: center;
   height: 12rem;
   margin-bottom: 0.75rem;
-  border-radius: 0.875rem;
-  background: var(--flaeche);
-  color: var(--text-leise);
+  border-radius: 1.25rem;
+  background: var(--kachel);
+  color: var(--auf-kachel-leise);
 }
 
 .vorschau img {
@@ -131,6 +194,18 @@ nav button[aria-current="page"] {
 
 input[type="file"] { width: 100%; }
 
+input::file-selector-button {
+  min-height: 44px;
+  margin-right: 0.75rem;
+  border: 0;
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--akzent-zart);
+  color: var(--akzent);
+  font: inherit;
+  font-weight: 600;
+}
+
 fieldset {
   min-width: 0;
   margin: 1rem 0 0;
@@ -145,40 +220,58 @@ fieldset {
 }
 
 .chip {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.4rem;
   min-height: 44px;
-  padding: 0.4rem 0.8rem;
-  border: 2px solid var(--linie);
+  padding: 0.4rem min(1.5rem, 8vw) 0.4rem 1.5rem; /* links ist Platz für das Häkchen, so verrutscht beim Wählen nichts */
   border-radius: 1.5rem;
   background: var(--flaeche);
+  font-weight: 500;
 }
 
-/* der Punkt im Auswahlfeld zeigt die Wahl auch ohne Farbsehen; antippbar ist der ganze Chip */
+/* unsichtbar über dem ganzen Chip: antippbar, und VoiceOver findet es */
 .chip input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
   margin: 0;
-  accent-color: var(--akzent);
+  border-radius: inherit;
+  outline: none; /* den Fokusrahmen bekommt der Chip */
 }
 
-.chip:has(:checked) {
-  border-color: var(--text);
-  font-weight: 700;
+.chip:has(:checked) { background: var(--akzent); color: var(--auf-akzent); }
+
+/* Häkchen aus zwei Linien: zeigt die Wahl auch ohne Farbsehen */
+.chip:has(:checked)::before {
+  content: "";
+  position: absolute;
+  left: 0.7rem;
+  width: 0.3rem;
+  height: 0.6rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.1rem) rotate(45deg);
 }
 
 .chip:has(:focus-visible) { outline: 3px solid var(--akzent); outline-offset: 2px; }
 
+.chip:has(:checked) .farbpunkt { border-color: currentColor; }
+
 .farbpunkt {
   flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: min(1.25rem, 28px);
+  height: min(1.25rem, 28px);
   border: 1px solid var(--text-leise); /* damit auch Weiß zu sehen ist */
   border-radius: 50%;
 }
 
-.fehler { color: #a4001d; font-weight: 600; }
+.fehler { color: var(--fehler); font-weight: 600; }
 .fehler:empty { margin: 0; }
 
 button[type="submit"] {
@@ -202,10 +295,27 @@ button.haupt:disabled, button.neben:disabled { opacity: 0.5; }
   font-weight: 600;
 }
 
-select {
+select, input[type="text"] {
   width: 100%;
   min-width: 0;
+  border: 1px solid var(--linie);
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--flaeche);
+  color: var(--text);
 }
+
+select {
+  appearance: none;
+  padding-right: 2.25rem;
+  /* Pfeil nach unten, in einem Grau, das hell und dunkel zu sehen ist */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='gray' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1.1rem;
+}
+
+select:disabled, input[type="text"]:disabled { opacity: 0.5; }
 
 .raster {
   display: grid;
@@ -215,9 +325,9 @@ select {
 
 .raster button {
   border: 0;
-  border-radius: 0.75rem;
-  padding: 0.25rem;
-  background: var(--flaeche);
+  border-radius: 1rem;
+  padding: 0.4rem;
+  background: var(--kachel);
 }
 
 .raster img {
@@ -230,34 +340,45 @@ select {
 .hinweis:empty { margin: 0; }
 
 dialog {
-  /* innerhalb der sicheren Ränder; wird er zu hoch, scrollt er selbst */
-  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  width: min(26rem, 100% - 2rem);
+  /* ein Blatt am unteren Rand; wird es zu hoch, scrollt es selbst */
+  inset: auto 0 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 32rem;
   max-height: calc(100vh - 1rem);
-  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem);
+  max-height: calc(100dvh - env(safe-area-inset-top) - 1rem);
   overflow: auto;
   overscroll-behavior: contain;
   border: 0;
-  border-radius: 1rem;
-  padding: 1rem;
-  background: var(--hintergrund);
+  border-radius: 1.5rem 1.5rem 0 0;
+  padding: 1.25rem calc(var(--rand) + env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) calc(var(--rand) + env(safe-area-inset-left));
+  background: var(--blatt);
   color: var(--text);
 }
 
 dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 
+/* wer „Bewegung reduzieren“ eingestellt hat, sieht das Blatt sofort */
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: hoch 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+  dialog[open]::backdrop { animation: einblenden 0.3s; }
+}
+
+@keyframes hoch { from { transform: translateY(100%); } }
+@keyframes einblenden { from { opacity: 0; } }
+
 /* die Seite dahinter bleibt stehen */
 html:has(dialog[open]) { overflow: hidden; }
 
-dialog h2 { margin: 0 0 0.75rem; font-size: 1.2rem; }
+dialog h2 { margin: 0 0 0.75rem; font-size: 1.375rem; line-height: 1.25; }
 dialog .feldname { margin-top: 0.75rem; }
 
 .gross {
   display: block;
   width: 100%;
   height: 34vh; /* so passen auch die Knöpfe darunter auf den Bildschirm */
-  border-radius: 0.875rem;
-  background: var(--flaeche);
+  border-radius: 1.25rem;
+  background: var(--kachel);
   object-fit: contain;
 }
 
@@ -268,13 +389,6 @@ dialog .feldname { margin-top: 0.75rem; }
   flex-direction: column;
   gap: 0.5rem;
   margin-top: 1rem;
-}
-
-button.neben {
-  border: 2px solid var(--linie);
-  border-radius: 0.75rem;
-  background: var(--flaeche);
-  color: var(--text);
 }
 
 #sicherung-stand:empty, #sicherung-fehlt:empty { margin: 0; }
@@ -289,26 +403,26 @@ button.neben {
 }
 
 /* Kombinieren */
-.kopfzeile {
+.umschalter {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  flex-wrap: wrap; /* bei großer Schrift untereinander */
+  margin-bottom: 0.75rem;
+  border-radius: 0.9rem;
+  padding: 0.2rem;
+  background: var(--mulde);
 }
 
-.umschalter { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-
 .umschalter button {
-  border: 2px solid var(--linie);
-  border-radius: 1.5rem;
-  padding: 0.4rem 0.8rem;
-  background: var(--flaeche);
+  flex: 1 1 max(40%, 6rem);
+  border: 0;
+  border-radius: 0.75rem;
+  padding: 0.4rem 0.5rem;
+  background: none;
   color: var(--text);
 }
 
 .umschalter button[aria-pressed="true"] {
-  border-color: var(--text);
+  background: var(--umschalter-an);
   font-weight: 700;
 }
 
@@ -319,7 +433,16 @@ button.neben {
   font-weight: 600;
 }
 
-.zurueck { margin-left: auto; }
+/* steht im Kopf über dem Titel; der Pfeil schließt links mit ihm ab */
+.zurueck {
+  display: flex;
+  align-items: center;
+  margin-left: -0.4rem;
+  padding: 0 0.5rem 0 0;
+}
+
+.zurueck:disabled { opacity: 0.5; }
+
 .jacke { display: block; width: 100%; }
 
 .reihe {
@@ -328,9 +451,9 @@ button.neben {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
   grid-template-rows: 100%;
   height: clamp(6.5rem, 15vh, 9rem);
-  margin-bottom: 0.5rem;
-  border-radius: 0.875rem;
-  background: var(--flaeche);
+  margin-bottom: 0.6rem;
+  border-radius: 1.25rem;
+  background: var(--kachel);
   touch-action: pan-y; /* hoch und runter scrollt, waagerecht gehört dem Wischen */
   -webkit-user-select: none;
   user-select: none;
@@ -351,7 +474,7 @@ button.neben {
 /* unten ausgerichtet: oben rechts sitzt „Festhalten“ */
 .nachbar {
   align-self: end;
-  height: calc(100% - 44px);
+  height: calc(100% - 44px - 0.3rem);
   border: 0;
   background: none;
   padding: 0.25rem;
@@ -367,21 +490,29 @@ button.neben {
   margin: 0;
   padding: 0 1rem;
   text-align: center;
-  color: var(--text-leise);
+  color: var(--auf-kachel-leise);
 }
 
 .fest {
   position: absolute;
   min-height: 44px; /* „.reihe > *“ nimmt ihn sonst weg */
-  top: 0;
-  right: 0;
+  top: 0.3rem;
+  right: 0.3rem;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   border: 0;
-  border-radius: 0.875rem;
-  background: none;
-  color: var(--text-leise);
+  border-radius: 50%;
+  padding: 0;
+  background: var(--kachel-zart);
+  color: var(--kachel-akzent);
 }
 
-.fest[aria-pressed="true"] { color: var(--akzent); font-weight: 700; }
+.fest .symbol { width: 22px; height: 22px; }
+.fest .zu, .fest[aria-pressed="true"] .auf { display: none; }
+.fest[aria-pressed="true"] { background: var(--kachel-akzent); color: var(--auf-kachel-akzent); }
+.fest[aria-pressed="true"] .zu { display: inline; }
 
 .nebeneinander { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .nebeneinander button { flex: 1; }
@@ -391,8 +522,8 @@ button.neben {
   flex-direction: column;
   height: 15rem;
   padding: 0.5rem;
-  border-radius: 0.875rem;
-  background: var(--flaeche);
+  border-radius: 1.25rem;
+  background: var(--kachel);
 }
 
 .outfit-vorschau img {
@@ -403,12 +534,6 @@ button.neben {
 }
 
 .abstand { margin-top: 1rem; }
-input[type="text"] {
-  width: 100%;
-  border: 2px solid var(--linie);
-  border-radius: 0.75rem;
-  padding: 0.5rem 0.75rem;
-}
 
 /* nicht zu sehen, aber VoiceOver liest es vor */
 .nur-vorlesen {
@@ -444,10 +569,12 @@ input[type="text"] {
   flex-direction: column;
   gap: 0.25rem;
   border: 0;
-  border-radius: 1rem;
-  padding: 0.5rem;
-  background: var(--flaeche);
-  color: var(--text-leise);
+  border-radius: 1.25rem;
+  padding: 0.75rem;
+  background: var(--kachel);
+  color: var(--auf-kachel);
+  font-weight: 600;
+  text-align: left;
   scroll-margin-bottom: 4.5rem; /* nicht hinter „Neu würfeln“ landen */
 }
 

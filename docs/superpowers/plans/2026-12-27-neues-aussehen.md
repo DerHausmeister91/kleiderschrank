@@ -29,8 +29,8 @@
 
 **Dateien:** `style.css`, `index.html`, `manifest.webmanifest`, neu `test/aussehen.test.js`
 
-- [ ] Test: Schriftpaare ≥ 4,5:1 in beiden Modi, keine Hex-Farbe außerhalb der Variablen, `theme-color` und Manifest gleich `--hintergrund`
-- [ ] Test schlägt fehl, dann Variablen einführen, dann läuft er durch
+- [x] Test: Schriftpaare ≥ 4,5:1 in beiden Modi, keine Hex-Farbe außerhalb der Variablen, `theme-color` und Manifest gleich `--hintergrund`
+- [x] Test schlägt fehl, dann Variablen einführen, dann läuft er durch
 
 ## Aufgabe 2: Bedienelemente
 
@@ -38,11 +38,11 @@
 
 **Schnittstelle:** `app.ueberschrift(text, zurueck)` mit `zurueck = { text, tue }` oder nichts; `app.sperreZurueck(an)`
 
-- [ ] Leiste mit Symbolen, gefüllte Auswahlknöpfe mit Häkchen, Umschalter, Schloss, „Zurück“ im Kopf, Blatt von unten, „Löschen“ in Rot
-- [ ] Im Browser prüfen: alle Bereiche hell und dunkel, 320 px, große Schrift, Punkte 1 bis 5 oben
+- [x] Leiste mit Symbolen, gefüllte Auswahlknöpfe mit Häkchen, Umschalter, Schloss, „Zurück“ im Kopf, Blatt von unten, „Löschen“ in Rot
+- [x] Im Browser prüfen: alle Bereiche hell und dunkel, 320 px, große Schrift, Punkte 1 bis 5 oben
 
 ## Aufgabe 3: Logo
 
 **Dateien:** `icon.svg`, `icon-180.png`, `icon-512.png`
 
-- [ ] SVG zeichnen, beide PNG ohne Transparenz und ohne runde Ecken daraus erzeugen
+- [x] SVG zeichnen, beide PNG ohne Transparenz und ohne runde Ecken daraus erzeugen

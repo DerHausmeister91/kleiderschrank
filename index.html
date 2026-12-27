@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#eef0f2">
+  <meta name="theme-color" content="#F3F4F0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0F1211" media="(prefers-color-scheme: dark)">
   <title>Kleiderschrank</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -13,6 +14,10 @@
 </head>
 <body>
   <header>
+    <button type="button" class="zurueck" id="zurueck" hidden>
+      <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      <span></span>
+    </button>
     <!-- tabindex: damit VoiceOver nach einem Bereichswechsel hierher springen kann -->
     <h1 id="titel" tabindex="-1">Kleiderschrank</h1>
   </header>
@@ -22,9 +27,18 @@
   <div class="unten">
     <p id="meldung" role="status"></p>
     <nav id="leiste" aria-label="Bereiche">
-      <button type="button" data-bereich="outfits">Outfits</button>
-      <button type="button" data-bereich="schrank">Schrank</button>
-      <button type="button" data-bereich="hinzufuegen">Hinzufügen</button>
+      <button type="button" data-bereich="outfits">
+        <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3c-1 2.5-7 2.5-8 0Z"/></svg>
+        Outfits
+      </button>
+      <button type="button" data-bereich="schrank">
+        <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="17" rx="2"/><path d="M12 3v17M9.5 11v2M14.5 11v2M7 20v1.5M17 20v1.5"/></svg>
+        Schrank
+      </button>
+      <button type="button" data-bereich="hinzufuegen">
+        <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        Hinzufügen
+      </button>
     </nav>
   </div>
 </body>

@@ -47,7 +47,7 @@ function baueUebersicht(app) {
         <fieldset id="gewaehlt-anlaesse"><legend>Wofür?</legend><div class="chips"></div></fieldset>
         <div class="knoepfe">
           <button type="button" class="haupt" id="outfit-aendern">Ändern</button>
-          <button type="button" class="neben" id="outfit-loeschen">Löschen</button>
+          <button type="button" class="neben gefahr" id="outfit-loeschen">Löschen</button>
           <button type="button" class="neben" id="outfit-schliessen">Schließen</button>
         </div>
       </div>
@@ -55,7 +55,7 @@ function baueUebersicht(app) {
         <p id="outfit-frage">Outfit löschen? Die Kleidungsstücke bleiben im Schrank.</p>
         <div class="knoepfe">
           <button type="button" class="haupt" id="outfit-abbrechen" aria-describedby="outfit-frage">Abbrechen</button>
-          <button type="button" class="neben" id="outfit-wirklich-loeschen" aria-describedby="outfit-frage">Löschen</button>
+          <button type="button" class="neben gefahr" id="outfit-wirklich-loeschen" aria-describedby="outfit-frage">Löschen</button>
         </div>
       </div>
       <p class="fehler" role="alert"></p>

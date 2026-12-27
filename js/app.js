@@ -6,12 +6,13 @@ import * as hinzufuegen from './ansicht-hinzufuegen.js';
 
 const BEREICHE = {
   outfits: { titel: 'Outfits', ansicht: outfits },
-  kombinieren: { titel: 'Kombinieren', ansicht: kombinieren },
+  kombinieren: { titel: 'Kombinieren', ansicht: kombinieren, zurueck: { text: 'Outfits', tue: () => zeige('outfits') } },
   schrank: { titel: 'Schrank', ansicht: schrank },
   hinzufuegen: { titel: 'Neues Teil', ansicht: hinzufuegen },
 };
 
 const titel = document.querySelector('#titel');
+const zurueckKnopf = document.querySelector('#zurueck');
 const inhalt = document.querySelector('#inhalt');
 const meldung = document.querySelector('#meldung');
 const knoepfe = document.querySelectorAll('#leiste button');
@@ -19,8 +20,10 @@ const knoepfe = document.querySelectorAll('#leiste button');
 const fotoUrls = new Map(); // Foto → Objekt-URL
 let meldungsUhr;
 let aktuell; // der sichtbare Bereich
+let zurueckZiel; // was „Zurück“ gerade tut
+let zurueckUm = -Infinity;
 
-const app = { teile: [], outfits: [], zeige, ueberschrift, uebernimm, fotoUrl, melde };
+const app = { teile: [], outfits: [], zeige, ueberschrift, sperreZurueck, uebernimm, fotoUrl, melde };
 
 function zeige(bereich, daten) {
   // Kombinieren hat keinen eigenen Knopf und gehört zu Outfits
@@ -31,14 +34,27 @@ function zeige(bereich, daten) {
   }
   aktuell = bereich;
   BEREICHE[bereich].ansicht.zeige(inhalt, app, daten);
-  ueberschrift(BEREICHE[bereich].titel);
+  ueberschrift(BEREICHE[bereich].titel, BEREICHE[bereich].zurueck);
 }
 
-// auch für Schritte innerhalb eines Bereichs: neue Überschrift, Fokus darauf, nach oben
-function ueberschrift(text) {
+// auch für Schritte innerhalb eines Bereichs: neue Überschrift, Fokus darauf, nach oben.
+// zurueck: { text, tue } für den Knopf darüber; ohne gibt es keinen
+function ueberschrift(text, zurueck) {
+  zurueckZiel = zurueck;
+  zurueckKnopf.hidden = !zurueck;
+  zurueckKnopf.disabled = false; // eine Sperre gilt nur für den Schritt davor
+  if (zurueck) {
+    zurueckKnopf.querySelector('span').textContent = zurueck.text;
+    zurueckKnopf.setAttribute('aria-label', `Zurück zu ${zurueck.text}`);
+  }
   titel.textContent = text;
   titel.focus({ preventScroll: true });
   window.scrollTo(0, 0);
+}
+
+// solange gespeichert wird
+function sperreZurueck(an) {
+  zurueckKnopf.disabled = an;
 }
 
 // Nach einem gelungenen Speichern: aenderung() trägt dasselbe in app.teile und app.outfits ein.
@@ -104,6 +120,12 @@ async function starte() {
   for (const knopf of knoepfe) {
     knopf.addEventListener('click', () => zeige(knopf.dataset.bereich));
   }
+  zurueckKnopf.addEventListener('click', () => {
+    // der zweite Tipp eines Doppeltipps darf nicht gleich noch einen Schritt zurückführen
+    if (performance.now() - zurueckUm < 500) return;
+    zurueckUm = performance.now();
+    zurueckZiel.tue();
+  });
   zeige('outfits');
   titel.blur(); // beim Start soll VoiceOver oben beginnen, ohne Sprung
 }

@@ -76,7 +76,7 @@ export function baueSicherung(app) {
       <p id="sicherung-frage"></p>
       <div class="knoepfe">
         <button type="button" class="haupt" id="sicherung-abbrechen" aria-describedby="sicherung-frage">Abbrechen</button>
-        <button type="button" class="neben" id="sicherung-ersetzen" aria-describedby="sicherung-frage"></button>
+        <button type="button" class="neben gefahr" id="sicherung-ersetzen" aria-describedby="sicherung-frage"></button>
       </div>
     </div>
     <p class="fehler" role="alert"></p>
