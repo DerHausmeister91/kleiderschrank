@@ -76,7 +76,7 @@ export function baueSicherung(app) {
       <p id="sicherung-frage"></p>
       <div class="knoepfe">
         <button type="button" class="haupt" id="sicherung-abbrechen" aria-describedby="sicherung-frage">Abbrechen</button>
-        <button type="button" class="neben gefahr" id="sicherung-ersetzen" aria-describedby="sicherung-frage"></button>
+        <button type="button" class="neben" id="sicherung-ersetzen" aria-describedby="sicherung-frage"></button>
       </div>
     </div>
     <p class="fehler" role="alert"></p>
@@ -121,6 +121,7 @@ export function baueSicherung(app) {
       ? `Sicherung einlesen? Sie enthält ${inSicherung}.`
       : `Alles ersetzen? Deine jetzigen ${inhaltText(app.teile, app.outfits)} werden durch ${inSicherung} aus der Sicherung ersetzt.`;
     ersetzen.textContent = leer ? 'Einlesen' : 'Ersetzen';
+    ersetzen.classList.toggle('gefahr', !leer); // rot nur, wenn etwas verloren geht
   }
 
   function zeigeFehler(text, ziel) {
