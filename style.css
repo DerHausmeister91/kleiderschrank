@@ -371,7 +371,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 html:has(dialog[open]) { overflow: hidden; }
 
 dialog h2 { margin: 0 0 0.75rem; font-size: 1.375rem; line-height: 1.25; }
-dialog .feldname { margin-top: 0.75rem; }
+dialog .feldname, dialog .filter { margin-top: 0.75rem; }
 
 .gross {
   display: block;
@@ -522,6 +522,7 @@ dialog .feldname { margin-top: 0.75rem; }
 
 /* wie angezogen: links Oberteil über Unterteil (oder das Kleid), rechts Jacke und Schuhe */
 .outfit-vorschau {
+  isolation: isolate; /* sonst rutscht das Oberteil beim Scrollen über die Leisten unten */
   display: grid;
   grid-template-rows: repeat(20, minmax(0, 1fr));
   height: 15rem;

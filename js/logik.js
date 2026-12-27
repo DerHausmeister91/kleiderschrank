@@ -61,6 +61,11 @@ export function zufaelligesTeil(liste, zufall) {
   return liste[Math.floor(zufall() * liste.length)];
 }
 
+// Ältere Teile haben noch keine Jahreszeit. Eine unbekannte würde jede Sicherung verhindern.
+export function mitJahreszeit(teil) {
+  return JAHRESZEITEN.includes(teil.jahreszeit) ? teil : { ...teil, jahreszeit: JAHRESZEITEN[0] };
+}
+
 // April bis September zählt als Sommer; Monate zählen in JavaScript ab 0
 export function jetzigeJahreszeit(datum = new Date()) {
   const monat = datum.getMonth();

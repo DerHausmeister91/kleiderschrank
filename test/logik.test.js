@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FARBEN, filtereTeile, outfitsMitTeil, istGueltigesOutfit, passendeGroesse,
   wuerfle, kannSpeichern, zufaelligesTeil, filtereOutfits, LEERE_KOMBI, kuerzeName,
-  jetzigeJahreszeit, nachJahreszeit } from '../js/logik.js';
+  jetzigeJahreszeit, nachJahreszeit, mitJahreszeit } from '../js/logik.js';
 
 const teile = [
   { id: 'a', art: 'Oberteil', farbe: 'Rot' },
@@ -162,6 +162,12 @@ test('Name kürzen: höchstens 40 Zeichen, kein halbes Emoji', () => {
   assert.equal(kuerzeName('x'.repeat(35) + '👨‍👩‍👧'), 'x'.repeat(35));
 });
 
+test('Teile ohne gültige Jahreszeit gelten als ganzjährig', () => {
+  const werte = [undefined, null, '', 'Regenzeit', 'Winter'];
+  assert.deepEqual(werte.map((jahreszeit) => mitJahreszeit({ id: 'a', jahreszeit }).jahreszeit),
+    ['Ganzjährig', 'Ganzjährig', 'Ganzjährig', 'Ganzjährig', 'Winter']);
+  assert.deepEqual(mitJahreszeit(o1), { ...o1, jahreszeit: 'Ganzjährig' });
+});
 test('Jahreszeit nach Monat', () => {
   const am = (monat, tag) => jetzigeJahreszeit(new Date(2027, monat - 1, tag));
   assert.deepEqual([am(3, 31), am(4, 1), am(9, 30), am(10, 1)], ['Winter', 'Sommer', 'Sommer', 'Winter']);
@@ -180,6 +186,8 @@ test('nach Jahreszeit: ohne die andere, aber nie leer', () => {
 test('Würfeln nimmt nur Teile, die zur Jahreszeit passen', () => {
   const schrank = [winter(o1), sommer(o2), u1, winter(k1), s1];
   assert.ok(wurf(schrank, 'Sommer').every((x) => x.Oberteil === 'o2'));
+  const zwei = [o1, winter(u1), sommer({ id: 'u2', art: 'Unterteil' }), winter(s1), sommer({ id: 's2', art: 'Schuhe' })];
+  assert.ok(wurf(zwei, 'Sommer').every((x) => x.Unterteil === 'u2' && x.Schuhe === 's2'));
   assert.ok(wurf(schrank, 'Winter').every((x) => x.Oberteil === 'o1' || x.Kleid === 'k1'));
   // nur das Sommerkleid passt: dann kein Winterpullover
   assert.ok(wurf([winter(o1), u1, sommer(k1)], 'Sommer').every((x) => x.Kleid === 'k1'));
