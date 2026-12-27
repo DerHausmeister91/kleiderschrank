@@ -517,6 +517,7 @@ dialog .feldname, dialog .filter { margin-top: 0.75rem; }
 
 .nebeneinander { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .nebeneinander button { flex: 1; }
+.dazu button { flex: 1 1 9rem; padding: 0.4rem 0.25rem; } /* bei großer Schrift untereinander */
 
 /* wie angezogen: links Oberteil über Unterteil (oder das Kleid), rechts Jacke, Accessoire und Schuhe */
 .outfit-vorschau {

@@ -89,6 +89,13 @@ const teilVon = (id, art, foto = bild(id)) => ({ id, art, farbe: 'Rot', foto });
 const outfitVon = (id, teile, name = '') => ({ id, teile, anlaesse: ['Sport'], name, erstellt: 1 });
 const ids = (liste) => liste.map((eintrag) => eintrag.id);
 
+test('Outfit mit Accessoire und mehreren Anlässen übersteht die Sicherung', async () => {
+  globalThis.createImageBitmap = lesbar;
+  const outfit = { ...outfitVon('a', ['k', 'x']), anlaesse: ['Alltag', 'Arbeit'] };
+  const datei = await erstelleSicherung([teilVon('k', 'Kleid'), teilVon('x', 'Accessoire')], [outfit]);
+  assert.deepEqual(pruefeSicherung(await datei.text()).outfits, [outfit]);
+});
+
 test('Teile mit unlesbarem Foto bleiben weg, samt ihren Outfits', async () => {
   globalThis.createImageBitmap = lesbar;
   const nichtZuLesen = { arrayBuffer: () => Promise.reject(new Error()) };
