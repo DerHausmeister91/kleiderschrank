@@ -59,7 +59,7 @@ export const LEERE_KOMBI = Object.freeze(
 // zufall() liefert eine Kommazahl ab 0, aber immer kleiner als 1.
 // Bausteine: liste.length, zufall() und Math.floor (rundet ab). Bisher kommt immer das erste.
 export function zufaelligesTeil(liste, zufall) {
-  return liste[0];
+  return liste[Math.floor(zufall() * liste.length)];
 }
 
 function ziehe(liste, zufall) {
