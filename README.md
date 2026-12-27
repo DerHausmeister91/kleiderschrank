@@ -30,7 +30,7 @@ python -m http.server 8000 --bind 127.0.0.1
 npm test
 ```
 
-Die App läuft dann unter <http://localhost:8000>. Mit `?offline` am Ende der Adresse probierst du den Start ohne Internet aus.
+Die App läuft dann unter <http://localhost:8000>. Mit `?offline` am Ende der Adresse probierst du den Start ohne Internet aus. Danach wirst du den Service Worker so wieder los: F12 → „Anwendung“ → „Service Worker“ → „Registrierung aufheben“ (Unregister).
 
 ## Die Dateien
 

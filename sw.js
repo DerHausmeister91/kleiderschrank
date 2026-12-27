@@ -43,7 +43,8 @@ self.addEventListener('fetch', (ereignis) => {
 
   const pfad = anfrage.url.slice(bereich.length).split('?')[0];
   if (anfrage.mode === 'navigate' && (pfad === '' || pfad === 'index.html')) {
-    const laden = raeumeAuf().then(() => ladeStand(true)).catch(() => undefined);
+    // scheitert das Aufräumen, wird trotzdem geladen
+    const laden = raeumeAuf().catch(() => {}).then(() => ladeStand(true)).catch(() => undefined);
     // auch wenn die Seite nicht mehr wartet: zu Ende laden, für den nächsten Start
     ereignis.waitUntil(laden);
     ereignis.respondWith(seite(anfrage, laden));
@@ -53,34 +54,63 @@ self.addEventListener('fetch', (ereignis) => {
 });
 
 // Die Seitenanfrage entscheidet, aus welchem Stand alles Weitere kommt.
+// Kein Fehler beim Speicher darf die App aussperren: sonst ließe sich nichts löschen oder sichern.
 async function seite(anfrage, laden) {
-  const geduld = new Promise((fertig) => setTimeout(fertig, GEDULD));
-  const stand = await Promise.race([laden, geduld]) ?? await lies('neuester');
-  await merke('seite', stand ?? '');
-  return await ausStand('index.html', stand) ?? fetch(anfrage, { cache: 'no-cache' });
+  try {
+    const geduld = new Promise((fertig) => setTimeout(fertig, GEDULD));
+    let stand = await Promise.race([laden, geduld]) ?? await lies('neuester');
+    try {
+      await merke('seite', stand ?? '');
+    } catch {
+      // Speicher voll: die übrigen Dateien folgen dem alten Zeiger, also muss die Seite das auch
+      stand = await lies('seite') || await lies('neuester');
+    }
+    const antwort = await ausStand('index.html', stand);
+    if (antwort) return antwort;
+  } catch {
+    // Speicher nicht lesbar: weiter zum Netz
+  }
+  return fetch(anfrage, { cache: 'no-cache' });
 }
 
 async function datei(anfrage) {
-  const stand = await lies('seite') || await lies('neuester');
-  return await ausStand(anfrage.url, stand) ?? fetch(anfrage, { cache: 'no-cache' });
+  try {
+    const stand = await lies('seite') || await lies('neuester');
+    const antwort = await ausStand(anfrage.url, stand);
+    if (antwort) return antwort;
+  } catch {
+    // Speicher nicht lesbar: weiter zum Netz
+  }
+  return fetch(anfrage, { cache: 'no-cache' });
 }
 
 // Lädt alle Dateien und legt sie nur ab, wenn jede einzelne da ist. Gibt den Namen des Stands zurück.
-async function ladeStand(nurGleicheListe) {
-  const inhalte = await Promise.all([...DATEIEN, 'sw.js'].map(hole));
-
-  // Hat sich sw.js geändert, stimmt DATEIEN vielleicht nicht mehr. Dann lädt erst der neue sw.js.
-  if (nurGleicheListe) {
-    const bisher = await ausStand('sw.js', await lies('neuester'));
-    const neu = inhalte.at(-1)[1].clone();
-    if (bisher && await bisher.text() !== await neu.text()) return undefined;
-  }
+// Bekannte Grenze: ein Start mitten im Hochladen kann beide Versionen mischen; der nächste mit Netz repariert das.
+async function ladeStand(mitListenPruefung) {
+  const [veraltet, ...inhalte] = await Promise.all([mitListenPruefung && pruefeListe(), ...DATEIEN.map(hole)]);
+  if (veraltet) return undefined;
 
   const name = `${PRAEFIX}${Date.now()}`;
-  const ablage = await caches.open(name);
-  await Promise.all(inhalte.map(([pfad, antwort]) => ablage.put(pfad, antwort)));
-  await merke('neuester', name);
+  try {
+    const ablage = await caches.open(name);
+    await Promise.all(inhalte.map(([pfad, antwort]) => ablage.put(pfad, antwort)));
+    // hat ein späterer Start uns überholt, bleibt seiner der neueste
+    if (name < await lies('neuester')) throw new Error('überholt');
+    await merke('neuester', name);
+  } catch (fehler) {
+    await caches.delete(name); // halbe Stände würden nur Platz belegen
+    throw fehler;
+  }
   return name;
+}
+
+// Hat der Server eine andere Liste als wir, lädt erst der neue sw.js die neuen Dateien.
+async function pruefeListe() {
+  const [, antwort] = await hole('sw.js');
+  const liste = (await antwort.text()).match(/const DATEIEN = \[([^\]]*)\]/)[1].match(/[^'\s,]+/g);
+  if (String(liste) === String(DATEIEN)) return false;
+  self.registration.update().catch(() => {}); // holt den neuen sw.js; klappt es nicht, beim nächsten Start
+  return true;
 }
 
 async function hole(pfad) {
@@ -88,9 +118,9 @@ async function hole(pfad) {
   const antwort = await fetch(pfad, { cache: 'no-cache' });
   // Fehlerseiten und Umleitungen (etwa eine WLAN-Anmeldung) dürfen die App nie ersetzen
   if (!antwort.ok || antwort.redirected) throw new Error(pfad);
-  const kopf = new Headers(antwort.headers);
-  // sonst behält der Browser Module selbst und fragt uns nicht: dann träfe Alt auf Neu
-  kopf.set('Cache-Control', 'no-store');
+  // nur diese Kopfzeilen: die des Servers beschreiben noch die gepackte Übertragung.
+  // no-store: sonst behält der Browser Module selbst und fragt uns nicht, dann träfe Alt auf Neu
+  const kopf = { 'Content-Type': antwort.headers.get('Content-Type'), 'Cache-Control': 'no-store' };
   return [pfad, new Response(await antwort.blob(), { headers: kopf })];
 }
 
@@ -110,13 +140,14 @@ async function lies(was) {
   return eintrag?.text();
 }
 
-// Löscht nur eigene Stände, die älter als der neueste sind und von keiner Seite gebraucht werden.
+// Löscht eigene Stände, die keine Seite braucht: ältere als der neueste, und Reste, die seit über
+// einer Minute nicht fertig wurden (jüngere schreibt vielleicht gerade ein anderer Start).
 async function raeumeAuf() {
   const neuester = await lies('neuester');
   const offen = await lies('seite');
-  if (!neuester) return;
   for (const name of await caches.keys()) {
-    const alt = name.startsWith(PRAEFIX) && name !== ZEIGER && name < neuester && name !== offen;
-    if (alt) await caches.delete(name);
+    if (!name.startsWith(PRAEFIX) || [ZEIGER, neuester, offen].includes(name)) continue;
+    const liegengeblieben = Number(name.slice(PRAEFIX.length)) < Date.now() - 60000;
+    if (name < neuester || liegengeblieben) await caches.delete(name);
   }
 }
