@@ -1,0 +1,107 @@
+// Sicherung erstellen und prüfen, ohne Bezug zur Oberfläche
+
+import { ARTEN, FARBEN, ANLAESSE, istGueltigesOutfit } from './logik.js';
+
+export const UNGUELTIG = 'Diese Datei ist keine gültige Sicherung.';
+// etwas anderes als PNG speichert die App nie
+const FOTO_ANFANG = 'data:image/png;base64,';
+const FARBNAMEN = FARBEN.map((farbe) => farbe.name);
+
+const istText = (wert) => typeof wert === 'string' && wert !== '';
+
+function verlange(bedingung) {
+  if (!bedingung) throw new Error(UNGUELTIG);
+}
+
+// dieselbe Regel beim Erstellen und beim Einlesen, damit beides zusammenpasst
+function istOutfit({ id, teile, anlaesse, name, erstellt }, artVonId) {
+  return istText(id)
+    && typeof name === 'string' && name.length <= 40
+    && Number.isFinite(erstellt)
+    && Array.isArray(anlaesse) && anlaesse.length > 0
+    && new Set(anlaesse).size === anlaesse.length
+    && anlaesse.every((anlass) => ANLAESSE.includes(anlass))
+    // ein fehlendes Teil hat die Art undefined und fällt damit durch
+    && Array.isArray(teile) && istGueltigesOutfit(teile.map((teilId) => artVonId.get(teilId)));
+}
+
+// immer neu gebaut: unbekannte Felder kommen weder in die Datei noch in die App
+const nurBekannt = ({ id, teile, anlaesse, name, erstellt }) =>
+  ({ id, teile: [...teile], anlaesse: [...anlaesse], name, erstellt });
+
+async function alsDataUrl(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let zeichen = '';
+  // in Stücken: alle Bytes auf einmal sind für einen Funktionsaufruf zu viele
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    zeichen += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return FOTO_ANFANG + btoa(zeichen);
+}
+
+export async function erstelleSicherung(teile, outfits) {
+  const artVonId = new Map(teile.map((teil) => [teil.id, teil.art]));
+  // ungültige Outfits bleiben weg, sonst ließe sich die ganze Datei nicht einlesen
+  const gueltige = outfits.filter((outfit) => istOutfit(outfit, artVonId)).map(nurBekannt);
+  const mitText = [];
+  // nacheinander, das schont den Speicher des iPhones
+  for (const { id, art, farbe, foto } of teile) {
+    mitText.push({ id, art, farbe, foto: await alsDataUrl(foto) });
+  }
+
+  const jetzt = new Date();
+  const zwei = (zahl) => String(zahl).padStart(2, '0');
+  // das Datum in deiner Zeitzone, nicht in Weltzeit
+  const tag = `${jetzt.getFullYear()}-${zwei(jetzt.getMonth() + 1)}-${zwei(jetzt.getDate())}`;
+  const inhalt = { format: 'kleiderschrank', version: 1, erstellt: jetzt.getTime(), teile: mitText, outfits: gueltige };
+  return new File([JSON.stringify(inhalt)], `kleiderschrank-sicherung-${tag}.json`, { type: 'application/json' });
+}
+
+export function pruefeSicherung(text) {
+  try {
+    const sicherung = JSON.parse(text);
+    verlange(sicherung.format === 'kleiderschrank' && sicherung.version === 1
+      && Number.isFinite(sicherung.erstellt)
+      && Array.isArray(sicherung.teile) && Array.isArray(sicherung.outfits));
+
+    // Map statt Objekt: eine id wie „__proto__“ ist hier eine id wie jede andere
+    const artVonId = new Map();
+    const teile = sicherung.teile.map(({ id, art, farbe, foto }) => {
+      verlange(istText(id) && !artVonId.has(id) && ARTEN.includes(art) && FARBNAMEN.includes(farbe)
+        && typeof foto === 'string' && foto.startsWith(FOTO_ANFANG) && foto.length > FOTO_ANFANG.length);
+      artVonId.set(id, art);
+      return { id, art, farbe, foto };
+    });
+
+    const outfitIds = new Set();
+    const outfits = sicherung.outfits.map((outfit) => {
+      verlange(istOutfit(outfit, artVonId) && !outfitIds.has(outfit.id));
+      outfitIds.add(outfit.id);
+      return nurBekannt(outfit);
+    });
+
+    return { teile, outfits };
+  } catch {
+    // egal woran es liegt, es gibt nur diese eine Meldung
+    throw new Error(UNGUELTIG);
+  }
+}
+
+// Macht aus den Texten wieder Bilder und prüft, dass sich jedes öffnen lässt
+export async function mitFotos(teile) {
+  const fertig = [];
+  try {
+    // eines nach dem anderen: viele offene Bilder auf einmal sprengen den Speicher
+    for (const teil of teile) {
+      const zeichen = atob(teil.foto.slice(FOTO_ANFANG.length));
+      const bytes = new Uint8Array(zeichen.length);
+      for (let i = 0; i < zeichen.length; i++) bytes[i] = zeichen.charCodeAt(i);
+      const foto = new Blob([bytes], { type: 'image/png' });
+      (await createImageBitmap(foto)).close();
+      fertig.push({ ...teil, foto });
+    }
+  } catch {
+    throw new Error(UNGUELTIG);
+  }
+  return fertig;
+}

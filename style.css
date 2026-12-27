@@ -277,6 +277,17 @@ button.neben {
   color: var(--text);
 }
 
+#sicherung-stand:empty { margin: 0; }
+
+.sicherung-knopf {
+  display: block;
+  margin: 0 0 0.5rem auto;
+  border: 0;
+  background: none;
+  color: var(--akzent);
+  font-weight: 600;
+}
+
 /* Kombinieren */
 .kopfzeile {
   display: flex;

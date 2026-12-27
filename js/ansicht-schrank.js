@@ -1,6 +1,7 @@
 import { ARTEN, FARBEN, filtereTeile, outfitsMitTeil } from './logik.js';
 import { speichereTeil, loescheTeil } from './speicher.js';
 import { AENDERN_FEHLER, LOESCHEN_FEHLER } from './bausteine.js';
+import { baueSicherung } from './ansicht-sicherung.js';
 
 // Nur einmal gebaut: so bleibt die Filterwahl beim Bereichswechsel erhalten
 let schrank;
@@ -13,13 +14,16 @@ export function zeige(ziel, app) {
 
 // ruft app.js auf, wenn sich die Daten geändert haben
 export function aktualisiere() {
-  if (schrank?.element.isConnected) schrank.zeichne();
+  if (!schrank?.element.isConnected) return;
+  schrank.sicherung.verwerfe();
+  schrank.zeichne();
 }
 
 function baueSchrank(app) {
   const element = document.createElement('div');
   // fester Text ohne Daten, deshalb ist innerHTML hier unbedenklich
   element.innerHTML = `
+    <button type="button" class="sicherung-knopf">Sicherung</button>
     <div class="filter">
       <label>Art <select id="filter-art"><option value="">Alle</option></select></label>
       <label>Farbe <select id="filter-farbe"><option value="">Alle</option></select></label>
@@ -72,6 +76,11 @@ function baueSchrank(app) {
   const fehlerText = finde('.fehler');
   const aendern = finde('#aendern');
   const abbrechen = finde('#abbrechen');
+
+  const sicherung = baueSicherung(app);
+  element.append(sicherung.element);
+  const sicherungKnopf = finde('.sicherung-knopf');
+  sicherungKnopf.addEventListener('click', () => sicherung.oeffne(sicherungKnopf));
 
   for (const name of ARTEN) {
     filterArt.add(new Option(name));
@@ -243,5 +252,5 @@ function baueSchrank(app) {
   filter.addEventListener('change', zeichne);
   erstesTeil.addEventListener('click', () => app.zeige('hinzufuegen'));
 
-  return { element, zeichne };
+  return { element, zeichne, sicherung };
 }
