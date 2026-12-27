@@ -1,4 +1,5 @@
 // Einzige Stelle, die auf IndexedDB (die Datenbank auf dem Gerät) zugreift
+import { JAHRESZEITEN } from './logik.js';
 
 const BEREICHE = ['teile', 'outfits'];
 
@@ -49,10 +50,15 @@ function mitBild(teil) {
   return { ...teil, foto: new Blob([teil.foto], { type: 'image/png' }) };
 }
 
+// ältere Teile haben noch keine Jahreszeit
+function mitJahreszeit(teil) {
+  return { jahreszeit: JAHRESZEITEN[0], ...mitBild(teil) };
+}
+
 export async function ladeAlles() {
   const [teile, outfits] = await transaktion(BEREICHE, 'readonly', (vorgang) =>
     BEREICHE.map((bereich) => vorgang.objectStore(bereich).getAll()));
-  return { teile: teile.result.map(mitBild), outfits: outfits.result };
+  return { teile: teile.result.map(mitJahreszeit), outfits: outfits.result };
 }
 
 // Gibt das Teil mit frischem Bild zurück: ein altes aus der Datenbank gilt nach dem Überschreiben

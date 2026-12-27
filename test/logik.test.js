@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FARBEN, filtereTeile, outfitsMitTeil, istGueltigesOutfit, passendeGroesse,
-  wuerfle, kannSpeichern, zufaelligesTeil, filtereOutfits, LEERE_KOMBI, kuerzeName } from '../js/logik.js';
+  wuerfle, kannSpeichern, zufaelligesTeil, filtereOutfits, LEERE_KOMBI, kuerzeName,
+  jetzigeJahreszeit, nachJahreszeit } from '../js/logik.js';
 
 const teile = [
   { id: 'a', art: 'Oberteil', farbe: 'Rot' },
@@ -159,4 +160,35 @@ test('Name kürzen: höchstens 40 Zeichen, kein halbes Emoji', () => {
   assert.equal(kuerzeName('x'.repeat(39) + '👍'), 'x'.repeat(39));
   // Familie aus mehreren Zeichen bleibt ganz oder gar nicht
   assert.equal(kuerzeName('x'.repeat(35) + '👨‍👩‍👧'), 'x'.repeat(35));
+});
+
+test('Jahreszeit nach Monat', () => {
+  const am = (monat, tag) => jetzigeJahreszeit(new Date(2027, monat - 1, tag));
+  assert.deepEqual([am(3, 31), am(4, 1), am(9, 30), am(10, 1)], ['Winter', 'Sommer', 'Sommer', 'Winter']);
+});
+const sommer = (teil) => ({ ...teil, jahreszeit: 'Sommer' });
+const winter = (teil) => ({ ...teil, jahreszeit: 'Winter' });
+const wurf = (teile, jahreszeit, fest = nichts, bisher = LEERE_KOMBI) =>
+  oft(() => wuerfle(teile, bisher, fest, true, Math.random, jahreszeit));
+
+test('nach Jahreszeit: ohne die andere, aber nie leer', () => {
+  const liste = [winter(o1), sommer(o2), u1];
+  assert.deepEqual(ids(nachJahreszeit(liste, 'Sommer')), ['o2', 'u1']);
+  assert.deepEqual(ids(nachJahreszeit(liste, 'Winter')), ['o1', 'u1']);
+  assert.deepEqual(ids(nachJahreszeit([winter(o1)], 'Sommer')), ['o1']);
+});
+test('Würfeln nimmt nur Teile, die zur Jahreszeit passen', () => {
+  const schrank = [winter(o1), sommer(o2), u1, winter(k1), s1];
+  assert.ok(wurf(schrank, 'Sommer').every((x) => x.Oberteil === 'o2'));
+  assert.ok(wurf(schrank, 'Winter').every((x) => x.Oberteil === 'o1' || x.Kleid === 'k1'));
+  // nur das Sommerkleid passt: dann kein Winterpullover
+  assert.ok(wurf([winter(o1), u1, sommer(k1)], 'Sommer').every((x) => x.Kleid === 'k1'));
+});
+test('gibt es nichts Passendes, wird trotzdem gewürfelt', () => {
+  assert.ok(wurf([o1, u1, winter(j1)], 'Sommer').every((x) => x.Jacke === 'j1'));
+});
+test('Festgehaltenes bleibt auch in der falschen Jahreszeit', () => {
+  const bisher = { ...LEERE_KOMBI, Oberteil: 'o1' };
+  assert.ok(wurf([winter(o1), sommer(o2), u1], 'Sommer', new Set(['Oberteil']), bisher)
+    .every((x) => x.Oberteil === 'o1'));
 });

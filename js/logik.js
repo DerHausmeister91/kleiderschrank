@@ -3,6 +3,8 @@
 // Eine neue Art braucht mehr: auch das Würfeln und das Kombinieren müssen sie kennen.
 export const ARTEN = ['Oberteil', 'Unterteil', 'Kleid', 'Jacke', 'Schuhe'];
 export const ANLAESSE = ['Alltag', 'Arbeit', 'Ausgehen', 'Sport', 'Festlich'];
+// das erste gilt für Teile, bei denen noch nichts gewählt wurde
+export const JAHRESZEITEN = ['Ganzjährig', 'Sommer', 'Winter'];
 
 export const FARBEN = [
   { name: 'Schwarz', wert: '#000000' },
@@ -59,12 +61,25 @@ export function zufaelligesTeil(liste, zufall) {
   return liste[Math.floor(zufall() * liste.length)];
 }
 
+// April bis September zählt als Sommer; Monate zählen in JavaScript ab 0
+export function jetzigeJahreszeit(datum = new Date()) {
+  const monat = datum.getMonth();
+  return monat >= 3 && monat <= 8 ? 'Sommer' : 'Winter';
+}
+
+// Ohne die Teile der anderen Jahreszeit. Bliebe nichts übrig, gelten alle: lieber warm als nichts.
+export function nachJahreszeit(liste, jahreszeit) {
+  const andere = jahreszeit === 'Sommer' ? 'Winter' : 'Sommer';
+  const passend = liste.filter((teil) => teil.jahreszeit !== andere);
+  return passend.length ? passend : liste;
+}
+
 function ziehe(liste, zufall) {
   return liste.length ? zufaelligesTeil(liste, zufall).id : null;
 }
 
-function einWurf(teile, bisher, fest, mitJacke, zufall) {
-  const vonArt = (art) => teile.filter((teil) => teil.art === art);
+function einWurf(teile, bisher, fest, mitJacke, zufall, jahreszeit) {
+  const vonArt = (...arten) => nachJahreszeit(teile.filter((teil) => arten.includes(teil.art)), jahreszeit);
   // ein inzwischen gelöschtes oder umgeändertes Teil gilt nicht als festgehalten
   const gehalten = (art) =>
     fest.has(art) && teile.some((teil) => teil.id === bisher[art] && teil.art === art) ? bisher[art] : null;
@@ -79,12 +94,11 @@ function einWurf(teile, bisher, fest, mitJacke, zufall) {
     kombi.Oberteil = waehle('Oberteil');
     kombi.Unterteil = waehle('Unterteil');
   } else {
-    const kleider = vonArt('Kleid');
-    let auswahl = [...vonArt('Oberteil'), ...kleider];
+    let auswahl = vonArt('Oberteil', 'Kleid');
     // ohne Unterteile lieber ein Kleid als ein Oberteil allein
-    if (vonArt('Unterteil').length === 0 && kleider.length) auswahl = kleider;
+    if (vonArt('Unterteil').length === 0 && vonArt('Kleid').length) auswahl = vonArt('Kleid');
     const id = ziehe(auswahl, zufall);
-    if (kleider.some((teil) => teil.id === id)) {
+    if (teile.some((teil) => teil.id === id && teil.art === 'Kleid')) {
       kombi.Kleid = id;
     } else {
       kombi.Oberteil = id;
@@ -95,11 +109,12 @@ function einWurf(teile, bisher, fest, mitJacke, zufall) {
 }
 
 // fest enthält die Arten, die so bleiben sollen wie in bisher
-export function wuerfle(teile, bisher, fest, mitJacke, zufall = Math.random) {
-  let kombi = einWurf(teile, bisher, fest, mitJacke, zufall);
+export function wuerfle(teile, bisher, fest, mitJacke, zufall = Math.random, jahreszeit = jetzigeJahreszeit()) {
+  const wurf = () => einWurf(teile, bisher, fest, mitJacke, zufall, jahreszeit);
+  let kombi = wurf();
   // höchstens 50 neue Versuche: vielleicht gibt es nur diese eine Kombination
   for (let i = 0; i < 50 && ARTEN.every((art) => kombi[art] === bisher[art]); i++) {
-    kombi = einWurf(teile, bisher, fest, mitJacke, zufall);
+    kombi = wurf();
   }
   return kombi;
 }

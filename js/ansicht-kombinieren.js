@@ -1,4 +1,5 @@
-import { ANLAESSE, ARTEN, LEERE_KOMBI, wuerfle, kannSpeichern, zufaelligesTeil, filtereTeile, kuerzeName } from './logik.js';
+import { ANLAESSE, ARTEN, LEERE_KOMBI, wuerfle, kannSpeichern, zufaelligesTeil, filtereTeile, kuerzeName,
+  nachJahreszeit, jetzigeJahreszeit } from './logik.js';
 import { speichereOutfit } from './speicher.js';
 import { zeigeNeues } from './ansicht-outfits.js';
 import { SPEICHERFEHLER, baueChip, baueOutfitBilder } from './bausteine.js';
@@ -63,7 +64,7 @@ function baueAnsicht(app, teilId) {
   const teilMitId = (id) => app.teile.find((teil) => teil.id === id);
   const vonArt = (art) => filtereTeile(app.teile, art, null);
   const zufallsId = (art) => {
-    const liste = vonArt(art);
+    const liste = nachJahreszeit(vonArt(art), jetzigeJahreszeit());
     return liste.length ? zufaelligesTeil(liste, Math.random).id : null;
   };
   // Ob „Kleid“ oder „Zweiteilig“, ergibt sich allein daraus, ob ein Kleid gewählt ist

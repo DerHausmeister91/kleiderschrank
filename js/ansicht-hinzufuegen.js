@@ -1,4 +1,4 @@
-import { ARTEN, FARBEN } from './logik.js';
+import { ARTEN, FARBEN, JAHRESZEITEN } from './logik.js';
 import { verkleinere } from './foto.js';
 import { speichereTeil } from './speicher.js';
 import { SPEICHERFEHLER, baueChip } from './bausteine.js';
@@ -27,6 +27,7 @@ function baueFormular(app) {
     <p class="fehler" id="fotofehler" role="alert"></p>
     <fieldset id="arten"><legend>Was ist es?</legend><div class="chips"></div></fieldset>
     <fieldset id="farben"><legend>Farbe</legend><div class="chips"></div></fieldset>
+    <fieldset id="jahreszeiten"><legend>Jahreszeit</legend><div class="chips"></div></fieldset>
     <p class="fehler" id="speicherfehler" role="alert"></p>
     <button type="submit" class="haupt" disabled>In den Schrank</button>
   `;
@@ -37,6 +38,7 @@ function baueFormular(app) {
   const fotoFehler = form.querySelector('#fotofehler');
   const arten = form.querySelector('#arten');
   const farben = form.querySelector('#farben');
+  const jahreszeiten = form.querySelector('#jahreszeiten');
   const speicherFehler = form.querySelector('#speicherfehler');
   const knopf = form.querySelector('button');
 
@@ -46,6 +48,11 @@ function baueFormular(app) {
   for (const farbe of FARBEN) {
     farben.querySelector('.chips').append(baueChip('farbe', farbe.name, farbe.wert));
   }
+  for (const jahreszeit of JAHRESZEITEN) {
+    jahreszeiten.querySelector('.chips').append(baueChip('jahreszeit', jahreszeit));
+  }
+  // vorgewählt, auch wieder nach dem Leeren des Formulars
+  jahreszeiten.querySelector('input').defaultChecked = true;
 
   let foto = null; // das verkleinerte Bild, genau so wird es gespeichert
   let auswahlNummer = 0;
@@ -56,7 +63,7 @@ function baueFormular(app) {
     const vollstaendig = foto && form.elements.art.value && form.elements.farbe.value;
     knopf.disabled = !vollstaendig || verarbeitet || speichert;
     // während des Speicherns nichts ändern lassen, das Leeren danach würde es verwerfen
-    fotoFeld.disabled = arten.disabled = farben.disabled = speichert;
+    fotoFeld.disabled = arten.disabled = farben.disabled = jahreszeiten.disabled = speichert;
   }
 
   function zeigeFoto(blob) {
@@ -98,6 +105,7 @@ function baueFormular(app) {
       id: crypto.randomUUID(),
       art: form.elements.art.value,
       farbe: form.elements.farbe.value,
+      jahreszeit: form.elements.jahreszeit.value,
       foto,
     };
     speichert = true;

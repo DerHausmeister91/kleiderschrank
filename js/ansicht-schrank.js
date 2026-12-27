@@ -1,4 +1,4 @@
-import { ARTEN, FARBEN, filtereTeile, outfitsMitTeil } from './logik.js';
+import { ARTEN, FARBEN, JAHRESZEITEN, filtereTeile, outfitsMitTeil } from './logik.js';
 import { speichereTeil, loescheTeil } from './speicher.js';
 import { AENDERN_FEHLER, LOESCHEN_FEHLER } from './bausteine.js';
 import { baueSicherung } from './ansicht-sicherung.js';
@@ -40,8 +40,10 @@ function baueSchrank(app) {
         <label class="feldname" for="teil-art">Art</label>
         <select id="teil-art"></select>
         <p id="art-gesperrt"></p>
-        <label class="feldname" for="teil-farbe">Farbe</label>
-        <select id="teil-farbe"></select>
+        <div class="filter">
+          <label>Farbe <select id="teil-farbe"></select></label>
+          <label>Jahreszeit <select id="teil-jahreszeit"></select></label>
+        </div>
         <div class="knoepfe">
           <button type="button" class="haupt" id="aendern">Ändern</button>
           <button type="button" class="neben" id="kombinieren">Damit kombinieren</button>
@@ -74,6 +76,7 @@ function baueSchrank(app) {
   const bild = finde('.gross');
   const art = finde('#teil-art');
   const farbe = finde('#teil-farbe');
+  const jahreszeit = finde('#teil-jahreszeit');
   const artGesperrt = finde('#art-gesperrt');
   const frage = finde('#frage');
   const fehlerText = finde('.fehler');
@@ -93,6 +96,7 @@ function baueSchrank(app) {
     filterFarbe.add(new Option(name));
     farbe.add(new Option(name));
   }
+  for (const name of JAHRESZEITEN) jahreszeit.add(new Option(name));
 
   let offen = null; // das Teil im Dialog
   let platz = 0; // seine Stelle im Raster, damit der Fokus danach in der Nähe landet
@@ -145,6 +149,7 @@ function baueSchrank(app) {
     bild.alt = `${teil.art}, ${teil.farbe}`;
     art.value = teil.art;
     farbe.value = teil.farbe;
+    jahreszeit.value = teil.jahreszeit;
     fehlerText.textContent = '';
     zeigeFrage(false);
     pruefe();
@@ -159,7 +164,8 @@ function baueSchrank(app) {
       : `Die Art kannst du nicht ändern, weil dieses Teil in ${anzahl} ${anzahl === 1 ? 'Outfit' : 'Outfits'} steckt.`;
     for (const feld of dialog.querySelectorAll('button, select')) feld.disabled = schreibt;
     art.disabled = schreibt || anzahl > 0;
-    aendern.disabled = schreibt || (art.value === offen.art && farbe.value === offen.farbe);
+    aendern.disabled = schreibt || (art.value === offen.art && farbe.value === offen.farbe
+      && jahreszeit.value === offen.jahreszeit);
   }
 
   function zeigeFrage(an) {
@@ -194,9 +200,10 @@ function baueSchrank(app) {
 
   art.addEventListener('change', pruefe);
   farbe.addEventListener('change', pruefe);
+  jahreszeit.addEventListener('change', pruefe);
 
   aendern.addEventListener('click', async () => {
-    let neu = { ...offen, art: art.value, farbe: farbe.value };
+    let neu = { ...offen, art: art.value, farbe: farbe.value, jahreszeit: jahreszeit.value };
     if (!await schreibe(async () => { neu = await speichereTeil(neu); }, AENDERN_FEHLER, aendern)) return;
     app.uebernimm(() => {
       app.teile = [...app.teile.filter((teil) => teil.id !== neu.id), neu];

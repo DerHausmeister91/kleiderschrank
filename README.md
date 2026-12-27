@@ -4,9 +4,9 @@ Dein digitaler Kleiderschrank als Web-App für das iPhone (ab iOS 16). Sie funkt
 
 ## Was die App kann
 
-- Kleidung mit Foto, Art und Farbe erfassen
+- Kleidung mit Foto, Art, Farbe und Jahreszeit erfassen
 - den Schrank durchstöbern und filtern, Teile ändern oder löschen
-- Outfits zusammenstellen oder würfeln, benennen und Anlässen zuordnen
+- Outfits zusammenstellen oder würfeln, benennen und Anlässen zuordnen; gewürfelt wird passend zur Jahreszeit (April bis September ist Sommer)
 - alles in einer Datei sichern und wieder einlesen
 
 ## Aufs iPhone holen

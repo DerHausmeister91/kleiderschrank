@@ -1,6 +1,6 @@
 // Sicherung erstellen und prüfen, ohne Bezug zur Oberfläche
 
-import { ARTEN, FARBEN, ANLAESSE, istGueltigesOutfit, kuerzeName } from './logik.js';
+import { ARTEN, FARBEN, ANLAESSE, JAHRESZEITEN, istGueltigesOutfit, kuerzeName } from './logik.js';
 
 export const UNGUELTIG = 'Diese Datei ist keine gültige Sicherung.';
 // etwas anderes als PNG speichert die App nie
@@ -45,7 +45,7 @@ function alsDataUrl(bytes) {
 export async function erstelleSicherung(teile, outfits) {
   const mitText = [];
   // nacheinander, das schont den Speicher des iPhones
-  for (const { id, art, farbe, foto } of teile) {
+  for (const { id, art, farbe, jahreszeit, foto } of teile) {
     let bytes;
     try {
       bytes = new Uint8Array(await foto.arrayBuffer());
@@ -54,7 +54,7 @@ export async function erstelleSicherung(teile, outfits) {
       // ein kaputtes Foto darf nicht die ganze Sicherung verhindern; der Dialog nennt das Teil
       continue;
     }
-    mitText.push({ id, art, farbe, foto: alsDataUrl(bytes) });
+    mitText.push({ id, art, farbe, jahreszeit, foto: alsDataUrl(bytes) });
   }
   const artVonId = new Map(mitText.map((teil) => [teil.id, teil.art]));
   // ungültige Outfits bleiben weg, sonst ließe sich die ganze Datei nicht einlesen
@@ -80,11 +80,13 @@ export function pruefeSicherung(text) {
 
     // Map statt Objekt: eine id wie „__proto__“ ist hier eine id wie jede andere
     const artVonId = new Map();
-    const teile = sicherung.teile.map(({ id, art, farbe, foto }) => {
+    // Sicherungen von früher kennen noch keine Jahreszeit
+    const teile = sicherung.teile.map(({ id, art, farbe, jahreszeit = JAHRESZEITEN[0], foto }) => {
       verlange(istText(id) && !artVonId.has(id) && ARTEN.includes(art) && FARBNAMEN.includes(farbe)
+        && JAHRESZEITEN.includes(jahreszeit)
         && typeof foto === 'string' && foto.startsWith(FOTO_ANFANG) && foto.length > FOTO_ANFANG.length);
       artVonId.set(id, art);
-      return { id, art, farbe, foto };
+      return { id, art, farbe, jahreszeit, foto };
     });
 
     const outfitIds = new Set();

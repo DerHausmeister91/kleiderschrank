@@ -29,6 +29,7 @@ const kaputt = {
   'fremde Version': (s) => { s.version = 2; },
   'unbekannte Art': (s) => { s.teile[0].art = 'Hut'; },
   'unbekannte Farbe': (s) => { s.teile[0].farbe = 'Neon'; },
+  'unbekannte Jahreszeit': (s) => { s.teile[0].jahreszeit = 'Regenzeit'; },
   'Foto ist kein Bild': (s) => { s.teile[0].foto = 'https://example.com/a.png'; },
   'Foto ist leer': (s) => { s.teile[0].foto = 'data:image/png;base64,'; },
   'doppelte id': (s) => { s.teile[1].id = 'o'; },
@@ -48,6 +49,10 @@ const kaputt = {
 for (const [name, aendere] of Object.entries(kaputt)) {
   test(name, () => assert.throws(() => pruefe(aendere), /keine gültige Sicherung/));
 }
+test('Sicherung von früher ohne Jahreszeit: gilt als ganzjährig', () => {
+  const { teile } = pruefe((s) => { s.teile[0].jahreszeit = 'Winter'; });
+  assert.deepEqual(teile.map((teil) => teil.jahreszeit), ['Winter', 'Ganzjährig']);
+});
 test('abgeschnittene Datei', () => {
   assert.throws(() => pruefeSicherung('{"format":"kleider'), /keine gültige Sicherung/);
 });
@@ -64,7 +69,7 @@ test('unbekannte Felder werden nicht übernommen', () => {
 test('erstellen und wieder einlesen, ungültige Outfits bleiben weg', async () => {
   const bytes = Uint8Array.from({ length: 100000 }, (_, i) => i % 256);
   const foto = new Blob([bytes], { type: 'image/png' });
-  const teile = [{ id: '__proto__', art: 'Kleid', farbe: 'Rot', foto }];
+  const teile = [{ id: '__proto__', art: 'Kleid', farbe: 'Rot', jahreszeit: 'Sommer', foto }];
   const outfit = { id: 'a', teile: ['__proto__'], anlaesse: ['Sport'], name: 'Lauf', erstellt: 5 };
   const datei = await erstelleSicherung(teile, [outfit, { ...outfit, id: 'b', teile: ['weg'] }]);
   assert.match(datei.name, /^kleiderschrank-sicherung-\d{4}-\d{2}-\d{2}\.json$/);
@@ -73,6 +78,7 @@ test('erstellen und wieder einlesen, ungültige Outfits bleiben weg', async () =
   const inhalt = pruefeSicherung(await datei.text());
   assert.deepEqual(inhalt.outfits, [outfit]);
   const [teil] = await mitFotos(inhalt.teile);
+  assert.equal(teil.jahreszeit, 'Sommer');
   assert.deepEqual(new Uint8Array(await teil.foto.arrayBuffer()), bytes);
   globalThis.createImageBitmap = async () => { throw new Error(); };
   await assert.rejects(mitFotos(inhalt.teile), /keine gültige Sicherung/);
