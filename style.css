@@ -1,0 +1,105 @@
+:root {
+  --akzent: #2f5d8a; /* Hauptfarbe der App; dunkel genug wählen, damit weiße Schrift lesbar bleibt */
+  --hintergrund: #eef0f2;
+  --flaeche: #fff;
+  --text: #20252b;
+  --text-leise: #5b646d;
+  --linie: #d9dde1;
+}
+
+/* Nur iPhone: übernimmt die eingestellte Schriftgröße, alle rem-Maße wachsen mit */
+@supports (-webkit-touch-callout: none) {
+  html { font: -apple-system-body; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--hintergrund);
+  color: var(--text);
+  font-family: -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+header {
+  padding: calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) 0.5rem calc(1rem + env(safe-area-inset-left));
+}
+
+h1 { margin: 0; font-size: 1.5rem; }
+h1:focus { outline: none; }
+
+main {
+  flex: 1;
+  padding: 0.5rem calc(1rem + env(safe-area-inset-right)) 1rem calc(1rem + env(safe-area-inset-left));
+}
+
+a { color: var(--akzent); }
+
+button, input, select {
+  font: inherit;
+  font-size: max(1rem, 16px); /* unter 16px zoomt das iPhone hinein */
+  min-height: 44px;
+  min-width: 44px;
+}
+
+button.haupt {
+  border: 0;
+  border-radius: 0.75rem;
+  padding: 0.6rem 1rem;
+  background: var(--akzent);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* sticky statt fixed: die Leiste bleibt unten und verdeckt am Seitenende trotzdem nichts */
+.unten {
+  position: sticky;
+  bottom: 0;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap; /* bei großer Schrift rutschen Knöpfe in die nächste Zeile */
+  background: var(--flaeche);
+  border-top: 1px solid var(--linie);
+  padding: 0.25rem env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+nav button {
+  flex: 1 0 auto;
+  border: 0;
+  background: none;
+  padding: 0.6rem 0.5rem;
+  color: var(--text-leise);
+}
+
+nav button[aria-current="page"] {
+  color: var(--akzent);
+  font-weight: 700;
+}
+
+#meldung {
+  position: absolute;
+  bottom: 100%;
+  left: calc(1rem + env(safe-area-inset-left));
+  right: calc(1rem + env(safe-area-inset-right));
+  margin: 0 0 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--text);
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* leer unsichtbar, aber nicht display:none, sonst liest VoiceOver neue Meldungen nicht vor */
+#meldung:empty {
+  padding: 0;
+}
