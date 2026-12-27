@@ -14,8 +14,10 @@ const KEIN_FOTO = 'Keine Sicherung: Kein Foto in deinem Schrank ist lesbar.';
 const zahl = (anzahl, eins, viele) => `${anzahl} ${anzahl === 1 ? eins : viele}`;
 const inhaltText = (teile, outfits) =>
   `${zahl(teile.length, 'Teil', 'Teile')} und ${zahl(outfits.length, 'Outfit', 'Outfits')}`;
-const abhilfe = (anzahl) => (anzahl === 1
-  ? 'Lösche es im Schrank und füge es neu hinzu.' : 'Lösche sie im Schrank und füge sie neu hinzu.');
+// erst ein zweiter Versuch: ist nur gerade der Speicher knapp, wäre Löschen falsch
+const abhilfe = (anzahl) => 'Schließe die App ganz und versuche es noch einmal. '
+  + (anzahl === 1 ? 'Fehlt es dann wieder, lösche es im Schrank und füge es neu hinzu.'
+    : 'Fehlen sie dann wieder, lösche sie im Schrank und füge sie neu hinzu.');
 
 // Was in der Sicherung fehlt; leer, wenn alles dabei ist
 function fehltText(teile, outfitAnzahl) {
