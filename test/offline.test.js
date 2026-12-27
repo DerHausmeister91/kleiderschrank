@@ -23,11 +23,12 @@ const BEREICH = 'https://beispiel.test/kleiderschrank/';
 const SW = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const DATEIEN = SW.match(/const DATEIEN = \[([^\]]*)\]/)[1].match(/[^'\s,]+/g);
 
-async function baueWelt() {
+const TAG = 24 * 60 * 60 * 1000;
+
+async function baueWelt(zeit = 1e12) {
   const speicher = new Map(); // Name → Map(Pfad → Text)
-  const welt = { version: 1, sw: SW, voll: false, updates: 0 };
-  const hoerer = {};
-  let uhr = 1e12;
+  const welt = { version: 1, sw: SW, voll: false, offline: false, standVerschwindet: false, zeit, updates: 0 };
+  let hoerer;
 
   const caches = {
     async open(name) {
@@ -35,7 +36,9 @@ async function baueWelt() {
       return {
         async put(pfad, antwort) {
           if (welt.voll) throw new Error('Speicher voll');
-          speicher.get(name).set(pfad, await antwort.text());
+          speicher.get(name)?.set(pfad, await antwort.text());
+          // wie ein Aufräumen, das dazwischenkommt, während der Schreibende pausiert
+          if (welt.standVerschwindet && name !== 'kleiderschrank-zeiger') speicher.delete(name);
         },
       };
     },
@@ -44,14 +47,16 @@ async function baueWelt() {
       return text === undefined ? undefined : new Response(text);
     },
     keys: async () => [...speicher.keys()],
+    has: async (name) => speicher.has(name),
     delete: async (name) => speicher.delete(name),
   };
-  runInNewContext(SW, {
+  const umgebung = () => ({
     caches,
     Response,
-    Date: { now: () => ++uhr },
+    Date: { now: () => ++welt.zeit },
     setTimeout: () => {}, // die Geduld läuft hier nie ab
     fetch: async (ziel) => {
+      if (welt.offline) throw new Error('kein Netz');
       const pfad = (ziel.url ?? ziel).replace(BEREICH, '') || 'index.html';
       return new Response(pfad === 'sw.js' ? welt.sw : `${welt.version} ${pfad}`);
     },
@@ -64,8 +69,14 @@ async function baueWelt() {
 
   const warten = [];
   const waitUntil = (p) => warten.push(p);
-  hoerer.install({ waitUntil });
-  await Promise.all(warten);
+  // startet den sw.js, den der Server gerade hat, wie der Browser nach einem Update
+  welt.installiere = async () => {
+    hoerer = {};
+    runInNewContext(welt.sw, umgebung());
+    hoerer.install({ waitUntil });
+    await Promise.all(warten);
+  };
+  await welt.installiere();
 
   async function hole(pfad, mode) {
     let antwort;
@@ -81,6 +92,8 @@ async function baueWelt() {
     return [seite, modul].map((text) => Number(text.split(' ')[0]));
   };
   welt.anzahl = () => speicher.size;
+  welt.lege = (name) => caches.open(name);
+  welt.hat = (name) => speicher.has(name);
   return welt;
 }
 
@@ -103,4 +116,38 @@ test('eine andere oder veraltete sw.js lässt die App nicht stehenbleiben', asyn
   assert.equal(welt.updates, 1); // der neue sw.js wird angefordert
   welt.sw = `${SW}// anderer Text, gleiche Liste\n`;
   assert.deepEqual(await welt.start(), [2, 2]);
+});
+
+test('nach dem Zurückstellen einer vorgehenden Uhr kommt Neues weiter an', async () => {
+  const jetzt = 1e12;
+  const welt = await baueWelt(jetzt + 30 * TAG);
+  await welt.start();
+  welt.zeit = jetzt;
+  welt.version = 2;
+  assert.deepEqual(await welt.start(), [2, 2]);
+
+  welt.version = 3;
+  welt.sw = SW.replace(`'${DATEIEN.at(-1)}',`, ''); // geänderte Liste
+  await welt.start();
+  await welt.installiere();
+  assert.deepEqual(await welt.start(), [3, 3]);
+  await welt.start();
+  assert.ok(welt.anzahl() <= 3); // Zeiger, neuester Stand, höchstens der davor
+
+  // Rest aus der Zukunft, während nichts Neues gespeichert werden kann
+  const rest = `kleiderschrank-${jetzt + 60 * TAG}`;
+  await welt.lege(rest);
+  welt.voll = true;
+  await welt.start();
+  assert.equal(welt.hat(rest), false);
+});
+
+test('verschwindet ein Stand beim Schreiben, bleibt der bisherige gültig', async () => {
+  const welt = await baueWelt();
+  await welt.start();
+  welt.version = 2;
+  welt.standVerschwindet = true;
+  await welt.start();
+  welt.offline = true;
+  assert.deepEqual(await welt.start(), [1, 1]);
 });

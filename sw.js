@@ -90,18 +90,31 @@ async function ladeStand(mitListenPruefung) {
   const [veraltet, ...inhalte] = await Promise.all([mitListenPruefung && pruefeListe(), ...DATEIEN.map(hole)]);
   if (veraltet) return undefined;
 
-  const name = `${PRAEFIX}${Date.now()}`;
+  const name = await neuerName();
   try {
     const ablage = await caches.open(name);
     await Promise.all(inhalte.map(([pfad, antwort]) => ablage.put(pfad, antwort)));
-    // hat ein späterer Start uns überholt, bleibt seiner der neueste
-    if (name < await lies('neuester')) throw new Error('überholt');
+    // hat ein späterer Start uns überholt oder unseren Stand schon weggeräumt, bleibt der Zeiger
+    if (name < await lies('neuester') || !await caches.has(name)) throw new Error('überholt');
     await merke('neuester', name);
   } catch (fehler) {
     await caches.delete(name); // halbe Stände würden nur Platz belegen
     throw fehler;
   }
   return name;
+}
+
+// Die Nummer im Namen ist die Uhrzeit, muss aber immer wachsen:
+// ging die Uhr einmal vor, gälte sonst jeder neue Stand als veraltet.
+async function neuerName() {
+  const namen = [...await caches.keys(), await lies('neuester') ?? ''];
+  const nummern = namen.filter((name) => name.startsWith(PRAEFIX) && name !== ZEIGER).map(nummer);
+  const hoechste = Math.max(0, ...nummern);
+  return `${PRAEFIX}${Math.max(Date.now(), hoechste + 1)}`;
+}
+
+function nummer(name) {
+  return Number(name.slice(PRAEFIX.length));
 }
 
 // Hat der Server eine andere Liste als wir, lädt erst der neue sw.js die neuen Dateien.
@@ -140,14 +153,15 @@ async function lies(was) {
   return eintrag?.text();
 }
 
-// Löscht eigene Stände, die keine Seite braucht: ältere als der neueste, und Reste, die seit über
-// einer Minute nicht fertig wurden (jüngere schreibt vielleicht gerade ein anderer Start).
+// Löscht eigene Stände, die keine Seite braucht: ältere als der neueste, und Reste, die nicht fertig
+// wurden. Frische schreibt vielleicht gerade ein anderer Start: die bleiben eine Minute. Liegt die
+// Nummer weiter in der Zukunft, stammt sie von einer verstellten Uhr und wird auch gelöscht.
 async function raeumeAuf() {
   const neuester = await lies('neuester');
   const offen = await lies('seite');
   for (const name of await caches.keys()) {
     if (!name.startsWith(PRAEFIX) || [ZEIGER, neuester, offen].includes(name)) continue;
-    const liegengeblieben = Number(name.slice(PRAEFIX.length)) < Date.now() - 60000;
+    const liegengeblieben = Math.abs(Date.now() - nummer(name)) > 60000;
     if (name < neuester || liegengeblieben) await caches.delete(name);
   }
 }
