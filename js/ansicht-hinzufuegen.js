@@ -2,7 +2,7 @@ import { ARTEN, FARBEN } from './logik.js';
 import { verkleinere } from './foto.js';
 import { speichereTeil } from './speicher.js';
 
-const ERFOLGSMELDUNG = 'Liegt im Schrank.';
+const ERFOLGSMELDUNG = 'Schrank ein Stück voller.';
 const SPEICHERFEHLER = 'Speichern hat nicht geklappt. Vielleicht ist der Speicher deines iPhones voll. Deine Eingaben sind noch da.';
 
 // Das Formular wird nur einmal gebaut. So bleiben die Eingaben beim Bereichswechsel
