@@ -130,3 +130,15 @@ test('ohne Oberteile und Kleider kommt trotzdem ein Unterteil', () => {
   assert.deepEqual(wuerfle([u1, s1], LEERE_KOMBI, nichts, false),
     { ...LEERE_KOMBI, Unterteil: 'u1', Schuhe: 's1' });
 });
+test('Festgehaltenes zählt nur, wenn das Teil noch diese Art hat', () => {
+  // o1 wurde nachträglich geändert und ist kein Unterteil
+  const bisher = { ...LEERE_KOMBI, Unterteil: 'o1' };
+  const neu = wuerfle([o1, u1], bisher, new Set(['Unterteil']), false);
+  assert.equal(neu.Unterteil, 'u1');
+});
+test('festgehaltene Schuhe bleiben auch bei mehreren Paaren', () => {
+  const paare = [o1, u1, s1, { id: 's2', art: 'Schuhe' }, { id: 's3', art: 'Schuhe' }];
+  const bisher = { ...LEERE_KOMBI, Schuhe: 's2' };
+  assert.ok(oft(() => wuerfle(paare, bisher, new Set(['Schuhe']), false))
+    .every((x) => x.Schuhe === 's2'));
+});

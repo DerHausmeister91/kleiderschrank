@@ -48,8 +48,8 @@ function baueSchrank(app) {
       <div id="nachfragen" hidden>
         <p id="frage"></p>
         <div class="knoepfe">
-          <button type="button" class="haupt" id="abbrechen">Abbrechen</button>
-          <button type="button" class="neben" id="wirklich-loeschen">Löschen</button>
+          <button type="button" class="haupt" id="abbrechen" aria-describedby="frage">Abbrechen</button>
+          <button type="button" class="neben" id="wirklich-loeschen" aria-describedby="frage">Löschen</button>
         </div>
       </div>
       <p class="fehler" role="alert"></p>
@@ -150,7 +150,7 @@ function baueSchrank(app) {
     nachfragen.hidden = !an;
   }
 
-  async function schreibe(arbeit, fehlermeldung) {
+  async function schreibe(arbeit, fehlermeldung, knopf) {
     schreibt = true;
     fehlerText.textContent = '';
     pruefe();
@@ -160,6 +160,7 @@ function baueSchrank(app) {
       schreibt = false;
       pruefe();
       fehlerText.textContent = fehlermeldung;
+      knopf.focus(); // das Sperren hat ihm den Fokus genommen
       // ist der Dialog trotzdem zu, sieht man den Text darin nicht
       if (!dialog.open) app.melde(fehlermeldung);
       return false;
@@ -179,7 +180,7 @@ function baueSchrank(app) {
 
   aendern.addEventListener('click', async () => {
     const neu = { ...offen, art: art.value, farbe: farbe.value };
-    if (!await schreibe(() => speichereTeil(neu), AENDERN_FEHLER)) return;
+    if (!await schreibe(() => speichereTeil(neu), AENDERN_FEHLER, aendern)) return;
     // klappt nur das Neuladen nicht, ist trotzdem gespeichert
     await app.neuLaden(() => {
       app.teile = app.teile.map((teil) => (teil.id === neu.id ? neu : teil));
@@ -204,12 +205,13 @@ function baueSchrank(app) {
     finde('#loeschen').focus();
   });
 
-  finde('#wirklich-loeschen').addEventListener('click', async () => {
+  finde('#wirklich-loeschen').addEventListener('click', async (ereignis) => {
+    const knopf = ereignis.currentTarget;
     // der zweite Tipp eines Doppeltipps auf „Löschen“ darf die Frage nicht beantworten
     if (performance.now() - gefragtUm < 500) return;
     const id = offen.id;
     const outfitIds = outfitsMitTeil(app.outfits, id).map((outfit) => outfit.id);
-    if (!await schreibe(() => loescheTeil(id, outfitIds), LOESCHEN_FEHLER)) return;
+    if (!await schreibe(() => loescheTeil(id, outfitIds), LOESCHEN_FEHLER, knopf)) return;
     await app.neuLaden(() => {
       app.teile = app.teile.filter((teil) => teil.id !== id);
       app.outfits = app.outfits.filter((outfit) => !outfitIds.includes(outfit.id));

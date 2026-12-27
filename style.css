@@ -185,7 +185,7 @@ button[type="submit"] {
   margin-top: 1rem;
 }
 
-button.haupt:disabled { opacity: 0.5; }
+button.haupt:disabled, button.neben:disabled { opacity: 0.5; }
 
 
 /* Schrank */

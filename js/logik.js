@@ -55,9 +55,7 @@ export function passendeGroesse(breite, hoehe, max = 800) {
 export const LEERE_KOMBI = Object.freeze(
   { Oberteil: null, Unterteil: null, Kleid: null, Jacke: null, Schuhe: null });
 
-// Deine Aufgabe: Gib ein zufälliges Element aus der Liste zurück (sie ist nie leer).
-// zufall() liefert eine Kommazahl ab 0, aber immer kleiner als 1.
-// Bausteine: liste.length, zufall() und Math.floor (rundet ab). Bisher kommt immer das erste.
+// zufall() liegt ab 0 und unter 1: mal Länge und abgerundet ergibt eine Stelle in der Liste
 export function zufaelligesTeil(liste, zufall) {
   return liste[Math.floor(zufall() * liste.length)];
 }
@@ -68,9 +66,9 @@ function ziehe(liste, zufall) {
 
 function einWurf(teile, bisher, fest, mitJacke, zufall) {
   const vonArt = (art) => teile.filter((teil) => teil.art === art);
-  // ein inzwischen gelöschtes Teil gilt nicht als festgehalten
+  // ein inzwischen gelöschtes oder umgeändertes Teil gilt nicht als festgehalten
   const gehalten = (art) =>
-    fest.has(art) && teile.some((teil) => teil.id === bisher[art]) ? bisher[art] : null;
+    fest.has(art) && teile.some((teil) => teil.id === bisher[art] && teil.art === art) ? bisher[art] : null;
   const waehle = (art) => gehalten(art) ?? ziehe(vonArt(art), zufall);
 
   const kombi = { ...LEERE_KOMBI, Schuhe: waehle('Schuhe') };
