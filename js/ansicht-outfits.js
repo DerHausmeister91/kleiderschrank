@@ -47,8 +47,10 @@ function baueUebersicht(app) {
         <fieldset id="gewaehlt-anlaesse"><legend>Wofür?</legend><div class="chips"></div></fieldset>
         <div class="knoepfe">
           <button type="button" class="haupt" id="outfit-aendern">Ändern</button>
-          <button type="button" class="neben gefahr" id="outfit-loeschen">Löschen</button>
-          <button type="button" class="neben" id="outfit-schliessen">Schließen</button>
+          <div class="paar">
+            <button type="button" class="neben gefahr" id="outfit-loeschen">Löschen</button>
+            <button type="button" class="neben" id="outfit-schliessen">Schließen</button>
+          </div>
         </div>
       </div>
       <div id="outfit-nachfragen" hidden>

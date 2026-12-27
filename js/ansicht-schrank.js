@@ -45,8 +45,10 @@ function baueSchrank(app) {
         <div class="knoepfe">
           <button type="button" class="haupt" id="aendern">Ändern</button>
           <button type="button" class="neben" id="kombinieren">Damit kombinieren</button>
-          <button type="button" class="neben gefahr" id="loeschen">Löschen</button>
-          <button type="button" class="neben" id="schliessen">Schließen</button>
+          <div class="paar">
+            <button type="button" class="neben gefahr" id="loeschen">Löschen</button>
+            <button type="button" class="neben" id="schliessen">Schließen</button>
+          </div>
         </div>
       </div>
       <div id="nachfragen" hidden>

@@ -376,7 +376,6 @@ dialog .feldname { margin-top: 0.75rem; }
 .gross {
   display: block;
   width: 100%;
-  height: 34vh; /* so passen auch die Knöpfe darunter auf den Bildschirm */
   border-radius: 1.25rem;
   background: var(--kachel);
   object-fit: contain;
@@ -390,6 +389,10 @@ dialog .feldname { margin-top: 0.75rem; }
   gap: 0.5rem;
   margin-top: 1rem;
 }
+
+/* Löschen und Schließen nebeneinander, bei großer Schrift untereinander */
+.paar { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.paar button { flex: 1 1 8rem; }
 
 #sicherung-stand:empty, #sicherung-fehlt:empty { margin: 0; }
 
@@ -580,7 +583,12 @@ dialog .feldname { margin-top: 0.75rem; }
 
 .outfit-kachel .outfit-vorschau { width: 100%; height: 11rem; padding: 0; }
 
-.gross-outfit { height: 40vh; }
+/* das große Bild bekommt, was übrig bleibt: --rest ist der Platz für alles andere im Blatt */
+.gross { --rest: 31rem; }
+.gross-outfit { --rest: 27rem; }
+.gross, .gross-outfit {
+  height: clamp(22vh, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem - var(--rest), 40vh);
+}
 
 .wuerfel-leiste {
   position: sticky;
