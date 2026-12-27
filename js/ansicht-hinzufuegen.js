@@ -118,7 +118,7 @@ function baueFormular(app) {
 
     // Ab hier ist das Teil gespeichert. Klappt nur das Neuladen nicht,
     // darf keine Fehlermeldung kommen, sonst wird es doppelt angelegt.
-    await app.neuLaden().catch(() => app.teile.push(teil));
+    await app.neuLaden(() => app.teile.push(teil));
     speichert = false;
     foto = null;
     form.reset();

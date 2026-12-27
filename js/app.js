@@ -18,6 +18,7 @@ const knoepfe = document.querySelectorAll('#leiste button');
 
 const fotoUrls = new Map(); // Teil-id → Objekt-URL
 let meldungsUhr;
+let aktuell; // der sichtbare Bereich
 
 const app = { teile: [], outfits: [], zeige, neuLaden, fotoUrl, melde };
 
@@ -28,20 +29,29 @@ function zeige(bereich, daten) {
     if (knopf.dataset.bereich === knopfBereich) knopf.setAttribute('aria-current', 'page');
     else knopf.removeAttribute('aria-current');
   }
+  aktuell = bereich;
   titel.textContent = BEREICHE[bereich].titel;
   BEREICHE[bereich].ansicht.zeige(inhalt, app, daten);
   titel.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
 
-async function neuLaden() {
-  const daten = await ladeAlles();
-  // Objekt-URLs belegen Speicher, bis man sie freigibt.
-  // Erst nach dem Laden: schlägt es fehl, bleiben die Bilder heil.
-  for (const url of fotoUrls.values()) URL.revokeObjectURL(url);
-  fotoUrls.clear();
-  app.teile = daten.teile;
-  app.outfits = daten.outfits;
+// ersatz: ändert nach einem gelungenen Speichern die Listen selbst, falls das Laden scheitert
+async function neuLaden(ersatz) {
+  try {
+    const daten = await ladeAlles();
+    // Objekt-URLs belegen Speicher, bis man sie freigibt.
+    // Erst nach dem Laden: schlägt es fehl, bleiben die Bilder heil.
+    for (const url of fotoUrls.values()) URL.revokeObjectURL(url);
+    fotoUrls.clear();
+    app.teile = daten.teile;
+    app.outfits = daten.outfits;
+  } catch (fehler) {
+    if (!ersatz) throw fehler;
+    ersatz();
+  }
+  // der sichtbare Bereich zeigt sonst alte Daten und ungültige Bilder
+  BEREICHE[aktuell]?.ansicht.aktualisiere?.();
 }
 
 function fotoUrl(teil) {
@@ -63,6 +73,12 @@ function zeigeHinweis(text) {
   inhalt.replaceChildren(hinweis);
   document.querySelector('#leiste').hidden = true;
 }
+
+// damit nichts, was den Fokus bekommt, hinter der Leiste landet (ihre Höhe wächst mit der Schrift)
+const unten = document.querySelector('.unten');
+new ResizeObserver(() => {
+  document.documentElement.style.scrollPaddingBottom = `${unten.offsetHeight}px`;
+}).observe(unten);
 
 async function starte() {
   // bittet das Gerät, die Daten nicht von sich aus zu löschen; der Start wartet nicht darauf
