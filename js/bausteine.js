@@ -13,6 +13,7 @@ export function baueOutfitBilder(app, teileIds) {
     const foto = document.createElement('img');
     foto.loading = 'lazy'; // vor src setzen, sonst lädt das Bild schon
     foto.alt = `${teil.art}, ${teil.farbe}`;
+    foto.dataset.art = teil.art; // danach ordnet style.css die Teile an
     foto.src = app.fotoUrl(teil);
     return [foto];
   });
