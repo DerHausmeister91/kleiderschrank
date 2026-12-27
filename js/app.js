@@ -83,6 +83,8 @@ function zeigeHinweis(text) {
 const unten = document.querySelector('.unten');
 new ResizeObserver(() => {
   document.documentElement.style.scrollPaddingBottom = `${unten.offsetHeight}px`;
+  // „Neu würfeln“ bleibt genau darüber stehen
+  document.documentElement.style.setProperty('--unten-hoehe', `${unten.offsetHeight}px`);
 }).observe(unten);
 
 async function starte() {

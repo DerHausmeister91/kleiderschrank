@@ -408,3 +408,46 @@ input[type="text"] {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Outfits (Startbildschirm) */
+/* wischt seitlich nur in sich selbst; der Innenabstand lässt Platz für den Fokusrahmen */
+.anlassfilter {
+  margin: -5px -5px 0.5rem;
+  padding: 5px;
+  overflow-x: auto;
+  scroll-padding: 5px;
+}
+
+.anlassfilter .chips { flex-wrap: nowrap; }
+.anlassfilter .chip { flex: none; }
+
+.outfit-raster {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.outfit-kachel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border: 0;
+  border-radius: 1rem;
+  padding: 0.5rem;
+  background: var(--flaeche);
+  color: var(--text-leise);
+  scroll-margin-bottom: 4.5rem; /* nicht hinter „Neu würfeln“ landen */
+}
+
+.outfit-kachel .outfit-vorschau { width: 100%; height: 11rem; padding: 0; }
+
+.gross-outfit { height: 40vh; }
+
+.wuerfel-leiste {
+  position: sticky;
+  bottom: var(--unten-hoehe, 4rem);
+  padding: 0.5rem 0;
+  background: var(--hintergrund);
+}
+
+.wuerfel-leiste button { width: 100%; }

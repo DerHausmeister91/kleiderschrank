@@ -1,6 +1,22 @@
 // Was mehrere Bereiche gleich brauchen
 
 export const SPEICHERFEHLER = 'Speichern hat nicht geklappt. Vielleicht ist der Speicher deines iPhones voll. Deine Eingaben sind noch da.';
+export const AENDERN_FEHLER = 'Ändern hat nicht geklappt. Versuche es noch einmal.';
+export const LOESCHEN_FEHLER = 'Löschen hat nicht geklappt. Es ist noch alles da.';
+
+// Die Bilder eines Outfits, in der Reihenfolge der ids
+export function baueOutfitBilder(app, teileIds) {
+  // flatMap: ein Teil, das es nicht mehr gibt, fällt einfach weg
+  return teileIds.flatMap((id) => {
+    const teil = app.teile.find((t) => t.id === id);
+    if (!teil) return [];
+    const foto = document.createElement('img');
+    foto.loading = 'lazy'; // vor src setzen, sonst lädt das Bild schon
+    foto.alt = `${teil.art}, ${teil.farbe}`;
+    foto.src = app.fotoUrl(teil);
+    return [foto];
+  });
+}
 
 // Ein Auswahlfeld mit sichtbarem Namen, bei Farben mit Farbpunkt davor
 export function baueChip(gruppe, name, farbwert, typ = 'radio') {

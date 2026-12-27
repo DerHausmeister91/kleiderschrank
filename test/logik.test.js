@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FARBEN, filtereTeile, outfitsMitTeil, istGueltigesOutfit, passendeGroesse,
-  wuerfle, kannSpeichern, zufaelligesTeil, LEERE_KOMBI } from '../js/logik.js';
+  wuerfle, kannSpeichern, zufaelligesTeil, filtereOutfits, LEERE_KOMBI } from '../js/logik.js';
 
 const teile = [
   { id: 'a', art: 'Oberteil', farbe: 'Rot' },
@@ -141,4 +141,13 @@ test('festgehaltene Schuhe bleiben auch bei mehreren Paaren', () => {
   const bisher = { ...LEERE_KOMBI, Schuhe: 's2' };
   assert.ok(oft(() => wuerfle(paare, bisher, new Set(['Schuhe']), false))
     .every((x) => x.Schuhe === 's2'));
+});
+test('Deine Aufgabe: Outfits nach Anlass, neueste zuerst', () => {
+  const liste = [
+    { id: 'alt', anlaesse: ['Alltag', 'Ausgehen'], erstellt: 1 },
+    { id: 'neu', anlaesse: ['Alltag'], erstellt: 2 },
+  ];
+  assert.deepEqual(ids(filtereOutfits(liste, null)), ['neu', 'alt']);
+  assert.deepEqual(ids(filtereOutfits(liste, 'Ausgehen')), ['alt']);
+  assert.deepEqual(ids(liste), ['alt', 'neu']);
 });

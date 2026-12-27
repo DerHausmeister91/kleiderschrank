@@ -1,6 +1,6 @@
 import { ANLAESSE, ARTEN, LEERE_KOMBI, wuerfle, kannSpeichern, zufaelligesTeil, filtereTeile } from './logik.js';
 import { speichereOutfit } from './speicher.js';
-import { SPEICHERFEHLER, baueChip } from './bausteine.js';
+import { SPEICHERFEHLER, baueChip, baueOutfitBilder } from './bausteine.js';
 
 // Reihenfolge auf dem Bildschirm, so stehen die Teile auch im Outfit
 const REIHEN = ['Kleid', 'Oberteil', 'Unterteil', 'Schuhe', 'Jacke'];
@@ -315,13 +315,7 @@ function baueSpeicherSchritt(app, teileIds, zurueck) {
   }
 
   function zeigeVorschau() {
-    vorschau.replaceChildren(...teileIds().map((id) => {
-      const teil = app.teile.find((t) => t.id === id);
-      const foto = document.createElement('img');
-      foto.alt = `${teil.art}, ${teil.farbe}`;
-      foto.src = app.fotoUrl(teil);
-      return foto;
-    }));
+    vorschau.replaceChildren(...baueOutfitBilder(app, teileIds()));
   }
 
   function oeffne() {

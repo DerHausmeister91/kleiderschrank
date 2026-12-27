@@ -1,8 +1,6 @@
 import { ARTEN, FARBEN, filtereTeile, outfitsMitTeil } from './logik.js';
 import { speichereTeil, loescheTeil } from './speicher.js';
-
-const AENDERN_FEHLER = 'Ändern hat nicht geklappt. Versuche es noch einmal.';
-const LOESCHEN_FEHLER = 'Löschen hat nicht geklappt. Es ist noch alles da.';
+import { AENDERN_FEHLER, LOESCHEN_FEHLER } from './bausteine.js';
 
 // Nur einmal gebaut: so bleibt die Filterwahl beim Bereichswechsel erhalten
 let schrank;
