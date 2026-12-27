@@ -114,10 +114,8 @@ export function kannSpeichern(kombi, teile) {
 
 // Neueste zuerst; null heißt: alle Anlässe
 export function filtereOutfits(outfits, anlass) {
-  // DEINE AUFGABE: Ersetze das „true“, noch fehlt der Filter nach Anlass (null heißt: alle).
-  // outfit.anlaesse ist eine Liste, liste.includes(x) prüft, ob x darin steht.
-  // Wie so ein Filter aussieht, zeigt dir filtereTeile weiter oben.
-  const passt = (outfit) => true;
+  // ein Outfit passt, wenn „Alle“ gewählt ist oder der Anlass in seiner Liste steht
+  const passt = (outfit) => (anlass === null || outfit.anlaesse.includes(anlass));
 
   // filter gibt eine neue Liste zurück, so lässt sort die übergebene in Ruhe
   return outfits.filter(passt).sort((a, b) => b.erstellt - a.erstellt);
