@@ -109,6 +109,11 @@ async function starte() {
 const vomStartbildschirm = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 const beimEntwickeln = ['localhost', '127.0.0.1'].includes(location.hostname);
 
+// Für den Start ohne Internet. Beim Entwickeln nur mit ?offline, damit Änderungen sofort sichtbar sind.
+const offlineAn = beimEntwickeln ? new URLSearchParams(location.search).has('offline') : vomStartbildschirm;
+// klappt das nicht, läuft die App trotzdem, nur eben nicht ohne Netz
+if (offlineAn) navigator.serviceWorker?.register('sw.js').catch(() => {});
+
 if (vomStartbildschirm || beimEntwickeln) {
   starte();
 } else {
