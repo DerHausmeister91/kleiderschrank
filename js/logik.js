@@ -9,6 +9,16 @@ export const FARBEN = [
   { name: 'Schwarz', wert: '#000000' },
   { name: 'Weiß', wert: '#ffffff' },
   { name: 'Grau', wert: '#808080' },
+  { name: 'Beige', wert: '#E3AA6D' },
+  { name: 'Braun', wert: '#451C03' },
+  { name: 'Blau', wert: '#08308C' },
+  { name: 'Grün', wert: '#064A0C' },
+  { name: 'Gelb', wert: '#E6C717' },
+  { name: 'Orange', wert: '#F54927' },
+  { name: 'Rot', wert: '#D10808' },
+  { name: 'Rosa', wert: '#F52738' },
+  { name: 'Lila', wert: '#7211D1' },
+  { name: 'Bunt', wert: 'linear-gradient(90deg, red, yellow, green, blue)' },
 ];
 
 // null heißt: danach wird nicht gefiltert
