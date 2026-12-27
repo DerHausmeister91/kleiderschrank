@@ -175,7 +175,9 @@ export function baueSicherung(app) {
     let keinFoto;
     try {
       await atemPause();
-      const { teile, outfits } = app;
+      // Kopien: ein Speichern im Hintergrund ändert sonst die Listen mitten in der Arbeit
+      const teile = [...app.teile];
+      const outfits = [...app.outfits];
       const anzahl = outfits.length;
       fertig = await erstelleSicherung(teile, outfits);
       // nichts herausgeben, was sich später nicht einlesen lässt; die Bilder sind schon geprüft

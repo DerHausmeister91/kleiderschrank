@@ -59,10 +59,11 @@ export async function ladeAlles() {
 // auf dem iPhone nicht mehr
 export async function speichereTeil(teil) {
   const eintrag = await mitBytes(teil); // vorher: eine Transaktion wartet nicht darauf
+  const neu = mitBild(eintrag);
   await transaktion(['teile'], 'readwrite', (vorgang) => {
     vorgang.objectStore('teile').put(eintrag);
   });
-  return mitBild(eintrag);
+  return neu;
 }
 
 export async function speichereOutfit(outfit) {

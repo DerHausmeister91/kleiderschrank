@@ -197,7 +197,7 @@ function baueSchrank(app) {
     let neu = { ...offen, art: art.value, farbe: farbe.value };
     if (!await schreibe(async () => { neu = await speichereTeil(neu); }, AENDERN_FEHLER, aendern)) return;
     app.uebernimm(() => {
-      app.teile = app.teile.map((teil) => (teil.id === neu.id ? neu : teil));
+      app.teile = [...app.teile.filter((teil) => teil.id !== neu.id), neu];
     });
     fertig('Geändert.');
   });

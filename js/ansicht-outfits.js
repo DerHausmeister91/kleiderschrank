@@ -218,7 +218,7 @@ function baueUebersicht(app) {
     const neu = { ...offen, name: kuerzeName(nameFeld.value.trim()), anlaesse: gewaehlteAnlaesse() };
     if (!await schreibe(() => speichereOutfit(neu), AENDERN_FEHLER, aendern)) return;
     app.uebernimm(() => {
-      app.outfits = app.outfits.map((outfit) => (outfit.id === neu.id ? neu : outfit));
+      app.outfits = [...app.outfits.filter((outfit) => outfit.id !== neu.id), neu];
     });
     fertig('Geändert.');
   });
