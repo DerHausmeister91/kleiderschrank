@@ -1,3 +1,4 @@
+import { ladeAlles } from './speicher.js';
 import * as outfits from './ansicht-outfits.js';
 import * as kombinieren from './ansicht-kombinieren.js';
 import * as schrank from './ansicht-schrank.js';
@@ -34,9 +35,13 @@ function zeige(bereich, daten) {
 }
 
 async function neuLaden() {
-  // Objekt-URLs belegen Speicher, bis man sie freigibt
+  const daten = await ladeAlles();
+  // Objekt-URLs belegen Speicher, bis man sie freigibt.
+  // Erst nach dem Laden: schlägt es fehl, bleiben die Bilder heil.
   for (const url of fotoUrls.values()) URL.revokeObjectURL(url);
   fotoUrls.clear();
+  app.teile = daten.teile;
+  app.outfits = daten.outfits;
 }
 
 function fotoUrl(teil) {
@@ -50,22 +55,39 @@ function melde(text) {
   meldungsUhr = setTimeout(() => { meldung.textContent = ''; }, 6000);
 }
 
-function zeigeStartHinweis() {
+// Text anstelle eines Bereichs, ohne Leiste: von hier geht es nirgendwohin
+function zeigeHinweis(text) {
   const hinweis = document.createElement('p');
-  hinweis.textContent = 'Lege die App zuerst auf deinen Startbildschirm: Teilen antippen, dann ‚Zum Home-Bildschirm‘. Nur dort bleiben deine Daten zusammen.';
+  hinweis.setAttribute('role', 'alert');
+  hinweis.textContent = text;
   inhalt.replaceChildren(hinweis);
   document.querySelector('#leiste').hidden = true;
+}
+
+async function starte() {
+  // bittet das Gerät, die Daten nicht von sich aus zu löschen; der Start wartet nicht darauf
+  navigator.storage?.persist?.().catch(() => {});
+
+  try {
+    await neuLaden();
+  } catch {
+    // lieber gar kein Schrank als ein leerer: sonst wirken die Daten verloren
+    zeigeHinweis('Deine Sachen konnten gerade nicht geladen werden. Es wurde nichts gelöscht. Schließe die App ganz und öffne sie noch einmal.');
+    return;
+  }
+
+  for (const knopf of knoepfe) {
+    knopf.addEventListener('click', () => zeige(knopf.dataset.bereich));
+  }
+  zeige('outfits');
+  titel.blur(); // beim Start soll VoiceOver oben beginnen, ohne Sprung
 }
 
 const vomStartbildschirm = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 const beimEntwickeln = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 if (vomStartbildschirm || beimEntwickeln) {
-  for (const knopf of knoepfe) {
-    knopf.addEventListener('click', () => zeige(knopf.dataset.bereich));
-  }
-  zeige('outfits');
-  titel.blur(); // beim Start soll VoiceOver oben beginnen, ohne Sprung
+  starte();
 } else {
-  zeigeStartHinweis();
+  zeigeHinweis('Lege die App zuerst auf deinen Startbildschirm: Teilen antippen, dann ‚Zum Home-Bildschirm‘. Nur dort bleiben deine Daten zusammen.');
 }

@@ -103,3 +103,86 @@ nav button[aria-current="page"] {
 #meldung:empty {
   padding: 0;
 }
+
+/* Formular „Neues Teil“ */
+.vorschau {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 12rem;
+  margin-bottom: 0.75rem;
+  border-radius: 0.875rem;
+  background: var(--flaeche);
+  color: var(--text-leise);
+}
+
+.vorschau img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.feldname, legend {
+  display: block;
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+input[type="file"] { width: 100%; }
+
+fieldset {
+  min-width: 0;
+  margin: 1rem 0 0;
+  border: 0;
+  padding: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.4rem 0.8rem;
+  border: 2px solid var(--linie);
+  border-radius: 1.5rem;
+  background: var(--flaeche);
+}
+
+/* der Punkt im Auswahlfeld zeigt die Wahl auch ohne Farbsehen; antippbar ist der ganze Chip */
+.chip input {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--akzent);
+}
+
+.chip:has(:checked) {
+  border-color: var(--text);
+  font-weight: 700;
+}
+
+.chip:has(:focus-visible) { outline: 3px solid var(--akzent); outline-offset: 2px; }
+
+.farbpunkt {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid var(--text-leise); /* damit auch Weiß zu sehen ist */
+  border-radius: 50%;
+}
+
+.fehler { color: #a4001d; font-weight: 600; }
+.fehler:empty { margin: 0; }
+
+button[type="submit"] {
+  width: 100%;
+  margin-top: 1rem;
+}
+
+button.haupt:disabled { opacity: 0.5; }
