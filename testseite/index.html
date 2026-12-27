@@ -26,7 +26,7 @@
 <p id="fehler" class="ergebnis" role="alert"></p>
 
 <h2>Test 1: Bleibt der Hintergrund durchsichtig?</h2>
-<p>Halte in der Fotos-App den Finger auf ein Kleidungsstück und sichere das freigestellte Motiv. Wähle es dann hier aus.</p>
+<p>Öffne in der Fotos-App das Foto eines Kleidungsstücks. Halte den Finger auf das Kleidungsstück, bis es leuchtet, und lass dann los. Tippe auf „Teilen …“ und dann auf „Bild sichern“. So entsteht in Fotos ein neues, freigestelltes Bild. Wähle dieses neue Bild hier aus.</p>
 <label for="wahl">Bild wählen</label>
 <input type="file" id="wahl" accept="image/*">
 <p id="ergebnis1" class="ergebnis" role="status"></p>
@@ -126,7 +126,7 @@ $('wahl').onchange = async () => {
   sage('ergebnis1', 'Ich prüfe das Bild …');
   try {
     const durchsichtig = await zeige(neu, 1);
-    sage('ergebnis1', 'Transparenz erhalten: ' + (durchsichtig ? 'ja' : 'nein'));
+    sage('ergebnis1', 'Transparenz erhalten: ' + (durchsichtig ? 'ja' : 'nein. Prüfe, ob du das neue freigestellte Bild gewählt hast und nicht das Original.'));
   } catch (e) {
     sage('ergebnis1', 'Fehler: ' + grund(e));
     return;
@@ -191,7 +191,7 @@ $('einlesen').onchange = async () => {
     const inhalt = JSON.parse(await sicherung.text());
     if (typeof inhalt?.bild !== 'string' || !inhalt.bild.startsWith('data:')) throw new Error('In der Datei steckt kein Bild.');
     const durchsichtig = await zeige(await (await fetch(inhalt.bild)).blob(), 3);
-    sage('ergebnis3', 'Sicherung eingelesen: ja · Transparenz erhalten: ' + (durchsichtig ? 'ja' : 'nein'));
+    sage('ergebnis3', 'Sicherung eingelesen: ja · Transparenz erhalten: ' + (durchsichtig ? 'ja' : 'nein (normal, wenn das Bild schon beim Auswählen keine hatte)'));
   } catch (e) {
     sage('ergebnis3', 'Sicherung eingelesen: nein. ' + grund(e));
   }
