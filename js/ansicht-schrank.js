@@ -111,8 +111,11 @@ function baueSchrank(app) {
       : teile.length === 0 ? 'Kein Teil passt zu diesem Filter.' : '';
 
     if (fokus) kachelVon(fokus)?.focus({ preventScroll: true });
-    // nach dem Neuladen ist die alte Bildadresse ungültig
-    if (dialog.open) bild.src = app.fotoUrl(offen);
+    if (dialog.open) {
+      // nach dem Neuladen gelten das alte Foto und seine Adresse nicht mehr
+      offen = app.teile.find((teil) => teil.id === offen.id) ?? offen;
+      bild.src = app.fotoUrl(offen);
+    }
   }
 
   function kachelVon(id) {

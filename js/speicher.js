@@ -37,15 +37,28 @@ async function transaktion(bereiche, modus, arbeit) {
   }
 }
 
+// In der Datenbank liegen Fotos als reine Bytes. Ein Bild (Blob), das von dort kommt und
+// wieder gespeichert wird, zeigt das iPhone sonst nicht mehr an (WebKit-Fehler 235687).
+async function mitBytes(teil) {
+  return { ...teil, foto: await teil.foto.arrayBuffer() };
+}
+
+function mitBild(teil) {
+  // die ersten Teile wurden noch als Bild gespeichert
+  if (teil.foto instanceof Blob) return teil;
+  return { ...teil, foto: new Blob([teil.foto], { type: 'image/png' }) };
+}
+
 export async function ladeAlles() {
   const [teile, outfits] = await transaktion(BEREICHE, 'readonly', (vorgang) =>
     BEREICHE.map((bereich) => vorgang.objectStore(bereich).getAll()));
-  return { teile: teile.result, outfits: outfits.result };
+  return { teile: teile.result.map(mitBild), outfits: outfits.result };
 }
 
 export async function speichereTeil(teil) {
+  const eintrag = await mitBytes(teil); // vorher: eine Transaktion wartet nicht darauf
   await transaktion(['teile'], 'readwrite', (vorgang) => {
-    vorgang.objectStore('teile').put(teil);
+    vorgang.objectStore('teile').put(eintrag);
   });
 }
 
@@ -69,12 +82,13 @@ export async function loescheTeil(teilId, outfitIds) {
 }
 
 export async function ersetzeAlles(teile, outfits) {
+  const eintraege = await Promise.all(teile.map(mitBytes));
   await transaktion(BEREICHE, 'readwrite', (vorgang) => {
     const teileBereich = vorgang.objectStore('teile');
     const outfitBereich = vorgang.objectStore('outfits');
     teileBereich.clear();
     outfitBereich.clear();
-    for (const teil of teile) teileBereich.put(teil);
+    for (const eintrag of eintraege) teileBereich.put(eintrag);
     for (const outfit of outfits) outfitBereich.put(outfit);
   });
 }
