@@ -112,6 +112,17 @@ export function kannSpeichern(kombi, teile) {
   return Boolean(angezogen && schuheOk);
 }
 
+// Höchstens 40 Zeichen, so wie .length zählt: ein Emoji zählt mehrfach und bleibt ganz oder gar nicht.
+// Nötig, weil ältere iPhones das maxlength des Feldes anders zählen.
+export function kuerzeName(name) {
+  let kurz = '';
+  for (const { segment } of new Intl.Segmenter().segment(name)) {
+    if (kurz.length + segment.length > 40) break;
+    kurz += segment;
+  }
+  return kurz;
+}
+
 // Neueste zuerst; null heißt: alle Anlässe
 export function filtereOutfits(outfits, anlass) {
   // ein Outfit passt, wenn „Alle“ gewählt ist oder der Anlass in seiner Liste steht

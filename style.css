@@ -277,7 +277,7 @@ button.neben {
   color: var(--text);
 }
 
-#sicherung-stand:empty { margin: 0; }
+#sicherung-stand:empty, #sicherung-fehlt:empty { margin: 0; }
 
 .sicherung-knopf {
   display: block;

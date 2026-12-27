@@ -1,4 +1,4 @@
-import { ANLAESSE, filtereOutfits } from './logik.js';
+import { ANLAESSE, filtereOutfits, kuerzeName } from './logik.js';
 import { speichereOutfit, loescheOutfit } from './speicher.js';
 import { AENDERN_FEHLER, LOESCHEN_FEHLER, baueChip, baueOutfitBilder } from './bausteine.js';
 
@@ -201,7 +201,7 @@ function baueUebersicht(app) {
   anlassFelder.addEventListener('change', pruefe);
 
   aendern.addEventListener('click', async () => {
-    const neu = { ...offen, name: nameFeld.value.trim(), anlaesse: gewaehlteAnlaesse() };
+    const neu = { ...offen, name: kuerzeName(nameFeld.value.trim()), anlaesse: gewaehlteAnlaesse() };
     if (!await schreibe(() => speichereOutfit(neu), AENDERN_FEHLER, aendern)) return;
     // klappt nur das Neuladen nicht, ist trotzdem gespeichert
     await app.neuLaden(() => {

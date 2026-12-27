@@ -1,4 +1,4 @@
-import { ANLAESSE, ARTEN, LEERE_KOMBI, wuerfle, kannSpeichern, zufaelligesTeil, filtereTeile } from './logik.js';
+import { ANLAESSE, ARTEN, LEERE_KOMBI, wuerfle, kannSpeichern, zufaelligesTeil, filtereTeile, kuerzeName } from './logik.js';
 import { speichereOutfit } from './speicher.js';
 import { SPEICHERFEHLER, baueChip, baueOutfitBilder } from './bausteine.js';
 
@@ -358,7 +358,7 @@ function baueSpeicherSchritt(app, teileIds, zurueck, nachFehler) {
       id: crypto.randomUUID(),
       teile: teileIds(),
       anlaesse: gewaehlteAnlaesse(),
-      name: nameFeld.value.trim(),
+      name: kuerzeName(nameFeld.value.trim()),
       erstellt: Date.now(),
     };
     speichert = true;

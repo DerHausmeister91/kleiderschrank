@@ -2,6 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { erstelleSicherung, pruefeSicherung, mitFotos } from '../js/sicherung.js';
 
+// Node kann keine Bilder öffnen: hier gilt alles als lesbar, was nicht „kaputt“ ist
+const lesbar = async (blob) => {
+  if (await blob.text() === 'kaputt') throw new Error();
+  return { close() {} };
+};
+globalThis.createImageBitmap = lesbar;
+
 const gut = () => ({
   format: 'kleiderschrank', version: 1, erstellt: 1,
   teile: [
@@ -65,9 +72,38 @@ test('erstellen und wieder einlesen, ungültige Outfits bleiben weg', async () =
 
   const inhalt = pruefeSicherung(await datei.text());
   assert.deepEqual(inhalt.outfits, [outfit]);
-  globalThis.createImageBitmap = async () => ({ close() {} });
   const [teil] = await mitFotos(inhalt.teile);
   assert.deepEqual(new Uint8Array(await teil.foto.arrayBuffer()), bytes);
   globalThis.createImageBitmap = async () => { throw new Error(); };
   await assert.rejects(mitFotos(inhalt.teile), /keine gültige Sicherung/);
+});
+
+const bild = (text) => new Blob([text], { type: 'image/png' });
+const teilVon = (id, art, foto = bild(id)) => ({ id, art, farbe: 'Rot', foto });
+const outfitVon = (id, teile, name = '') => ({ id, teile, anlaesse: ['Sport'], name, erstellt: 1 });
+const ids = (liste) => liste.map((eintrag) => eintrag.id);
+
+test('Teile mit unlesbarem Foto bleiben weg, samt ihren Outfits', async () => {
+  globalThis.createImageBitmap = lesbar;
+  const nichtZuLesen = { arrayBuffer: () => Promise.reject(new Error()) };
+  const teile = [
+    teilVon('o', 'Oberteil'), teilVon('u', 'Unterteil'),
+    teilVon('k1', 'Kleid', nichtZuLesen), teilVon('k2', 'Kleid', bild('kaputt')),
+  ];
+  const datei = await erstelleSicherung(teile,
+    [outfitVon('gut', ['o', 'u']), outfitVon('a', ['k1']), outfitVon('b', ['k2'])]);
+  const inhalt = pruefeSicherung(await datei.text());
+  assert.deepEqual(ids(inhalt.teile), ['o', 'u']);
+  assert.deepEqual(ids(inhalt.outfits), ['gut']);
+});
+
+test('ist kein Foto lesbar, bleibt kein Teil übrig', async () => {
+  const datei = await erstelleSicherung([teilVon('k', 'Kleid', bild('kaputt'))], [outfitVon('a', ['k'])]);
+  const { teile, outfits } = pruefeSicherung(await datei.text());
+  assert.equal(teile.length + outfits.length, 0);
+});
+
+test('ein zu langer Name wird gekürzt statt das Outfit zu verlieren', async () => {
+  const datei = await erstelleSicherung([teilVon('k', 'Kleid')], [outfitVon('a', ['k'], 'x'.repeat(39) + '👍')]);
+  assert.equal(pruefeSicherung(await datei.text()).outfits[0].name, 'x'.repeat(39));
 });

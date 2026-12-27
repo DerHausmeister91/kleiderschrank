@@ -1,6 +1,6 @@
 // Sicherung erstellen und prüfen, ohne Bezug zur Oberfläche
 
-import { ARTEN, FARBEN, ANLAESSE, istGueltigesOutfit } from './logik.js';
+import { ARTEN, FARBEN, ANLAESSE, istGueltigesOutfit, kuerzeName } from './logik.js';
 
 export const UNGUELTIG = 'Diese Datei ist keine gültige Sicherung.';
 // etwas anderes als PNG speichert die App nie
@@ -29,8 +29,11 @@ function istOutfit({ id, teile, anlaesse, name, erstellt }, artVonId) {
 const nurBekannt = ({ id, teile, anlaesse, name, erstellt }) =>
   ({ id, teile: [...teile], anlaesse: [...anlaesse], name, erstellt });
 
-async function alsDataUrl(blob) {
-  const bytes = new Uint8Array(await blob.arrayBuffer());
+const alsPng = (bytes) => new Blob([bytes], { type: 'image/png' });
+// wirft, wenn sich das Bild nicht öffnen lässt
+const pruefeBild = async (foto) => (await createImageBitmap(foto)).close();
+
+function alsDataUrl(bytes) {
   let zeichen = '';
   // in Stücken: alle Bytes auf einmal sind für einen Funktionsaufruf zu viele
   for (let i = 0; i < bytes.length; i += 0x8000) {
@@ -40,14 +43,25 @@ async function alsDataUrl(blob) {
 }
 
 export async function erstelleSicherung(teile, outfits) {
-  const artVonId = new Map(teile.map((teil) => [teil.id, teil.art]));
-  // ungültige Outfits bleiben weg, sonst ließe sich die ganze Datei nicht einlesen
-  const gueltige = outfits.filter((outfit) => istOutfit(outfit, artVonId)).map(nurBekannt);
   const mitText = [];
   // nacheinander, das schont den Speicher des iPhones
   for (const { id, art, farbe, foto } of teile) {
-    mitText.push({ id, art, farbe, foto: await alsDataUrl(foto) });
+    let bytes;
+    try {
+      bytes = new Uint8Array(await foto.arrayBuffer());
+      await pruefeBild(alsPng(bytes));
+    } catch {
+      // ein kaputtes Foto darf nicht die ganze Sicherung verhindern; der Dialog nennt das Teil
+      continue;
+    }
+    mitText.push({ id, art, farbe, foto: alsDataUrl(bytes) });
   }
+  const artVonId = new Map(mitText.map((teil) => [teil.id, teil.art]));
+  // ungültige Outfits bleiben weg, sonst ließe sich die ganze Datei nicht einlesen
+  const gueltige = outfits
+    .map((outfit) => (typeof outfit.name === 'string' ? { ...outfit, name: kuerzeName(outfit.name) } : outfit))
+    .filter((outfit) => istOutfit(outfit, artVonId))
+    .map(nurBekannt);
 
   const jetzt = new Date();
   const zwei = (zahl) => String(zahl).padStart(2, '0');
@@ -96,8 +110,8 @@ export async function mitFotos(teile) {
       const zeichen = atob(teil.foto.slice(FOTO_ANFANG.length));
       const bytes = new Uint8Array(zeichen.length);
       for (let i = 0; i < zeichen.length; i++) bytes[i] = zeichen.charCodeAt(i);
-      const foto = new Blob([bytes], { type: 'image/png' });
-      (await createImageBitmap(foto)).close();
+      const foto = alsPng(bytes);
+      await pruefeBild(foto);
       fertig.push({ ...teil, foto });
     }
   } catch {

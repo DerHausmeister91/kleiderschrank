@@ -7,10 +7,34 @@ const DATUM = 'letzteSicherung';
 const VORBEREITEN_FEHLER = 'Vorbereiten hat nicht geklappt. Versuche es noch einmal.';
 const TEILEN_FEHLER = 'Die Sicherung wurde nicht gespeichert. Tippe noch einmal auf „Sicherung speichern“.';
 const EINLESEN_FEHLER = 'Einlesen hat nicht geklappt. Es ist noch alles da.';
+const DATEI_FEHLER = 'Die Datei konnte nicht gelesen werden. Versuche es noch einmal.';
+const GEAENDERT = 'Dein Schrank hat sich geändert. Bereite die Sicherung noch einmal vor.';
+const KEIN_FOTO = 'Keine Sicherung: Kein Foto in deinem Schrank ist lesbar.';
 
 const zahl = (anzahl, eins, viele) => `${anzahl} ${anzahl === 1 ? eins : viele}`;
 const inhaltText = (teile, outfits) =>
   `${zahl(teile.length, 'Teil', 'Teile')} und ${zahl(outfits.length, 'Outfit', 'Outfits')}`;
+const abhilfe = (anzahl) => (anzahl === 1
+  ? 'Lösche es im Schrank und füge es neu hinzu.' : 'Lösche sie im Schrank und füge sie neu hinzu.');
+
+// Was in der Sicherung fehlt; leer, wenn alles dabei ist
+function fehltText(teile, outfitAnzahl) {
+  const saetze = [];
+  if (teile.length) {
+    const namen = teile.slice(0, 5).map((teil) => `${teil.art}, ${teil.farbe}`).join('; ')
+      + (teile.length > 5 ? ` und ${teile.length - 5} weitere` : '');
+    saetze.push(teile.length === 1
+      ? `1 Teil ist nicht dabei, weil sein Foto nicht lesbar ist: ${namen}.`
+      : `${teile.length} Teile sind nicht dabei, weil ihre Fotos nicht lesbar sind: ${namen}.`, abhilfe(teile.length));
+  }
+  if (outfitAnzahl) {
+    saetze.push(outfitAnzahl === 1
+      ? '1 Outfit ist nicht dabei, weil es nicht vollständig gesichert werden kann.'
+      : `${outfitAnzahl} Outfits sind nicht dabei, weil sie nicht vollständig gesichert werden können.`);
+  }
+  return saetze.join(' ');
+}
+
 // kurz warten: so ist der Hinweis zu sehen und zu hören, bevor die Arbeit alles aufhält
 const atemPause = () => new Promise((fertig) => setTimeout(fertig, 100));
 
@@ -31,10 +55,11 @@ export function baueSicherung(app) {
   dialog.setAttribute('aria-labelledby', 'sicherung-titel');
   // fester Text ohne Daten, deshalb ist innerHTML hier unbedenklich
   dialog.innerHTML = `
+    <h2 id="sicherung-titel" tabindex="-1" autofocus>Sicherung</h2>
+    <p id="sicherung-datum"></p>
+    <p id="sicherung-stand" role="status"></p>
+    <p id="sicherung-fehlt" role="status"></p>
     <div id="sicherung-auswahl">
-      <h2 id="sicherung-titel" tabindex="-1" autofocus>Sicherung</h2>
-      <p id="sicherung-datum"></p>
-      <p id="sicherung-stand" role="status"></p>
       <div class="knoepfe">
         <button type="button" class="haupt" id="sicherung-vorbereiten">Sicherung vorbereiten</button>
         <button type="button" class="haupt" id="sicherung-speichern">Sicherung speichern</button>
@@ -59,6 +84,7 @@ export function baueSicherung(app) {
   const nachfragen = finde('#sicherung-nachfragen');
   const datum = finde('#sicherung-datum');
   const stand = finde('#sicherung-stand');
+  const fehlt = finde('#sicherung-fehlt');
   const vorbereiten = finde('#sicherung-vorbereiten');
   const speichern = finde('#sicherung-speichern');
   const feld = finde('#sicherung-datei');
@@ -71,7 +97,7 @@ export function baueSicherung(app) {
   let neu = null; // der geprüfte Inhalt, der auf dein Ja wartet
   let aenderungen = 0; // zählt mit, ob sich während der Arbeit etwas geändert hat
   let arbeitet = false;
-  let teilt = false;
+  let teilt = null; // der laufende Versuch zu teilen
   let gefragtUm = 0;
   let ausloeser; // der Knopf, der den Dialog geöffnet hat
 
@@ -81,7 +107,7 @@ export function baueSicherung(app) {
     // ein leerer Schrank hat nichts zu sichern
     vorbereiten.hidden = app.teile.length === 0 || datei !== null;
     speichern.hidden = datei === null;
-    auswahl.hidden = neu !== null;
+    auswahl.hidden = datum.hidden = neu !== null;
     nachfragen.hidden = neu === null;
     datum.textContent = leseDatum();
   }
@@ -120,15 +146,17 @@ export function baueSicherung(app) {
     aenderungen++;
     if (datei) stand.textContent = '';
     datei = null;
+    fehlt.textContent = '';
     if (neu) frageText();
     pruefe();
   }
 
   function oeffne(knopf) {
     ausloeser = knopf;
+    teilt = null; // bleibt das Teilen-Menü eine Antwort schuldig, geht Speichern trotzdem wieder
     if (!arbeitet) {
       datei = neu = null;
-      fehlerText.textContent = stand.textContent = '';
+      fehlerText.textContent = stand.textContent = fehlt.textContent = '';
     }
     pruefe();
     dialog.showModal();
@@ -137,30 +165,42 @@ export function baueSicherung(app) {
 
   vorbereiten.addEventListener('click', async () => {
     const vorher = aenderungen;
+    fehlt.textContent = '';
     beginne('Sicherung wird vorbereitet …');
     let fertig;
-    let fehlen;
+    let fehlendeTeile;
+    let fehlendeOutfits;
+    let keinFoto;
     try {
       await atemPause();
-      const anzahl = app.outfits.length;
-      fertig = await erstelleSicherung(app.teile, app.outfits);
-      // nichts herausgeben, was sich später nicht einlesen lässt
+      const { teile, outfits } = app;
+      const anzahl = outfits.length;
+      fertig = await erstelleSicherung(teile, outfits);
+      // nichts herausgeben, was sich später nicht einlesen lässt; die Bilder sind schon geprüft
       const inhalt = pruefeSicherung(await fertig.text());
-      await mitFotos(inhalt.teile);
-      fehlen = anzahl - inhalt.outfits.length;
+      const dabei = new Set(inhalt.teile.map((teil) => teil.id));
+      fehlendeTeile = teile.filter((teil) => !dabei.has(teil.id));
+      fehlendeOutfits = anzahl - inhalt.outfits.length;
+      keinFoto = inhalt.teile.length === 0;
     } catch {
       beende();
       zeigeFehler(VORBEREITEN_FEHLER, vorbereiten);
       return;
     }
     beende();
-    if (vorher !== aenderungen) return; // inzwischen anders: noch einmal vorbereiten
+    if (vorher !== aenderungen) {
+      stand.textContent = GEAENDERT;
+      vorbereiten.focus();
+      return;
+    }
+    if (keinFoto) {
+      zeigeFehler(`${KEIN_FOTO} ${abhilfe(fehlendeTeile.length)}`, vorbereiten);
+      return;
+    }
     datei = fertig;
     pruefe();
-    stand.textContent = 'Sicherung ist vorbereitet.'
-      + (fehlen === 0 ? ''
-        : fehlen === 1 ? ' 1 Outfit ist nicht dabei, weil es nicht vollständig ist.'
-          : ` ${fehlen} Outfits sind nicht dabei, weil sie nicht vollständig sind.`);
+    stand.textContent = 'Sicherung ist vorbereitet.';
+    fehlt.textContent = fehltText(fehlendeTeile, fehlendeOutfits);
     speichern.focus();
   });
 
@@ -175,12 +215,18 @@ export function baueSicherung(app) {
     if (teilt) return;
     fehlerText.textContent = '';
     if (navigator.canShare?.({ files: [datei] })) {
-      teilt = true;
+      const versuch = teilt = {};
+      // ein alter Versuch, der erst später antwortet, redet nicht mehr dazwischen
+      const aktuell = () => teilt === versuch;
       navigator.share({ files: [datei] }).then(
-        () => gespeichert('Sicherung gespeichert.'),
+        () => {
+          // gespeichert ist gespeichert, auch wenn die Antwort spät kommt
+          if (aktuell()) gespeichert('Sicherung gespeichert.');
+          else { merkeDatum(); pruefe(); }
+        },
         // AbortError: du hast das Teilen-Menü selbst geschlossen
-        (fehler) => { if (fehler.name !== 'AbortError') zeigeFehler(TEILEN_FEHLER, speichern); },
-      ).finally(() => { teilt = false; });
+        (fehler) => { if (aktuell() && fehler.name !== 'AbortError') zeigeFehler(TEILEN_FEHLER, speichern); },
+      ).finally(() => { if (aktuell()) teilt = null; });
       return;
     }
     const link = document.createElement('a');
@@ -197,9 +243,17 @@ export function baueSicherung(app) {
     if (!gewaehlt) return;
     feld.value = ''; // damit dieselbe Datei noch einmal gewählt werden kann
     beginne('Datei wird geprüft …');
+    let text;
     try {
       await atemPause();
-      const inhalt = pruefeSicherung(await gewaehlt.text());
+      text = await gewaehlt.text();
+    } catch {
+      beende();
+      zeigeFehler(DATEI_FEHLER, feld);
+      return;
+    }
+    try {
+      const inhalt = pruefeSicherung(text);
       neu = { teile: await mitFotos(inhalt.teile), outfits: inhalt.outfits };
     } catch {
       beende();
@@ -223,8 +277,9 @@ export function baueSicherung(app) {
     // der zweite Tipp eines Doppeltipps darf die Frage nicht beantworten
     if (performance.now() - gefragtUm < 500) return;
     const { teile, outfits } = neu;
-    beginne('');
+    beginne('Sicherung wird eingelesen …');
     try {
+      await atemPause();
       await ersetzeAlles(teile, outfits);
     } catch {
       beende();
@@ -246,7 +301,14 @@ export function baueSicherung(app) {
   dialog.addEventListener('cancel', (ereignis) => {
     if (arbeitet) ereignis.preventDefault();
   });
-  dialog.addEventListener('close', () => ausloeser.focus());
+  dialog.addEventListener('close', () => {
+    // die Fotos im Speicher freigeben; ein laufendes Teilen hat die Datei noch selbst
+    if (!arbeitet && !dialog.open) {
+      datei = neu = null;
+      fehlt.textContent = '';
+    }
+    ausloeser.focus();
+  });
 
   return { element: dialog, oeffne, verwerfe };
 }

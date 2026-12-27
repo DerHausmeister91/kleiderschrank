@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FARBEN, filtereTeile, outfitsMitTeil, istGueltigesOutfit, passendeGroesse,
-  wuerfle, kannSpeichern, zufaelligesTeil, filtereOutfits, LEERE_KOMBI } from '../js/logik.js';
+  wuerfle, kannSpeichern, zufaelligesTeil, filtereOutfits, LEERE_KOMBI, kuerzeName } from '../js/logik.js';
 
 const teile = [
   { id: 'a', art: 'Oberteil', farbe: 'Rot' },
@@ -150,4 +150,13 @@ test('Deine Aufgabe: Outfits nach Anlass, neueste zuerst', () => {
   assert.deepEqual(ids(filtereOutfits(liste, null)), ['neu', 'alt']);
   assert.deepEqual(ids(filtereOutfits(liste, 'Ausgehen')), ['alt']);
   assert.deepEqual(ids(liste), ['alt', 'neu']);
+});
+
+test('Name kürzen: höchstens 40 Zeichen, kein halbes Emoji', () => {
+  assert.equal(kuerzeName('Büro'), 'Büro');
+  assert.equal(kuerzeName('x'.repeat(50)), 'x'.repeat(40));
+  assert.equal(kuerzeName('x'.repeat(38) + '👍'), 'x'.repeat(38) + '👍');
+  assert.equal(kuerzeName('x'.repeat(39) + '👍'), 'x'.repeat(39));
+  // Familie aus mehreren Zeichen bleibt ganz oder gar nicht
+  assert.equal(kuerzeName('x'.repeat(35) + '👨‍👩‍👧'), 'x'.repeat(35));
 });
