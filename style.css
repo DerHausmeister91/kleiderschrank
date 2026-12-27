@@ -1,5 +1,5 @@
 :root {
-  --akzent: #8a2f4b; /* Hauptfarbe der App; dunkel genug wählen, damit weiße Schrift lesbar bleibt */
+  --akzent: #8a2f4b; /* Hauptfarbe der App; dunkel, damit weiße Schrift lesbar bleibt */
   --hintergrund: #eef0f2;
   --flaeche: #fff;
   --text: #20252b;
@@ -47,6 +47,7 @@ button, input, select {
   font-size: max(1rem, 16px); /* unter 16px zoomt das iPhone hinein */
   min-height: 44px;
   min-width: 44px;
+  touch-action: manipulation; /* schnelles Doppeltippen zoomt sonst hinein */
 }
 
 button.haupt {
@@ -186,7 +187,6 @@ button[type="submit"] {
 }
 
 button.haupt:disabled, button.neben:disabled { opacity: 0.5; }
-
 
 /* Schrank */
 .filter {

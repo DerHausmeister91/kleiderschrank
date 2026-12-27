@@ -125,6 +125,9 @@ function baueSchrank(app) {
       // nach dem Neuladen gelten das alte Foto und seine Adresse nicht mehr
       offen = app.teile.find((teil) => teil.id === offen.id) ?? offen;
       bild.src = app.fotoUrl(offen);
+      // inzwischen in einem Outfit: eine schon gewählte andere Art würde es ungültig machen
+      if (outfitsMitTeil(app.outfits, offen.id).length) art.value = offen.art;
+      pruefe(); // Hinweis und Sperren passend zu den neuen Daten
     }
   }
 

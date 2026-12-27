@@ -119,7 +119,7 @@ test('LEERE_KOMBI bleibt unverändert', () => {
   assert.ok(Object.isFrozen(LEERE_KOMBI));
   assert.notEqual(wuerfle([], LEERE_KOMBI, nichts, false), LEERE_KOMBI);
 });
-test('Deine Aufgabe: zufälliges Teil', () => {
+test('zufälliges Teil: jede Stelle der Liste kann drankommen', () => {
   const liste = ['a', 'b', 'c'];
   assert.equal(zufaelligesTeil(liste, () => 0), 'a');
   assert.equal(zufaelligesTeil(liste, () => 0.5), 'b');
@@ -142,7 +142,7 @@ test('festgehaltene Schuhe bleiben auch bei mehreren Paaren', () => {
   assert.ok(oft(() => wuerfle(paare, bisher, new Set(['Schuhe']), false))
     .every((x) => x.Schuhe === 's2'));
 });
-test('Deine Aufgabe: Outfits nach Anlass, neueste zuerst', () => {
+test('Outfits nach Anlass: neueste zuerst, die Liste bleibt unverändert', () => {
   const liste = [
     { id: 'alt', anlaesse: ['Alltag', 'Ausgehen'], erstellt: 1 },
     { id: 'neu', anlaesse: ['Alltag'], erstellt: 2 },

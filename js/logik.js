@@ -1,10 +1,8 @@
+// Benutzte Namen nie ändern, sonst passen gespeicherte Sachen und Sicherungen nicht mehr. Neue gehen
+// (Farbe auch im Test ergänzen, Art braucht eine Reihe in ansicht-kombinieren.js), wert ist frei.
 export const ARTEN = ['Oberteil', 'Unterteil', 'Kleid', 'Jacke', 'Schuhe'];
 export const ANLAESSE = ['Alltag', 'Arbeit', 'Ausgehen', 'Sport', 'Festlich'];
 
-// Ein Eintrag: { name: 'Anzeigename', wert: 'CSS-Farbe' },
-// name muss genau so geschrieben sein wie im Test (test/logik.test.js).
-// Für 'Bunt' ist wert ein Farbverlauf, zum Beispiel:
-// 'linear-gradient(90deg, red, yellow, green, blue)'
 export const FARBEN = [
   { name: 'Schwarz', wert: '#000000' },
   { name: 'Weiß', wert: '#ffffff' },

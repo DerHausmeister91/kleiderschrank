@@ -124,6 +124,8 @@ function baueFormular(app) {
     form.reset();
     zeigeFoto(null);
     aktualisiere();
+    // nach oben, damit die Vorschau des nächsten Fotos zu sehen ist
+    if (form.isConnected) app.zeige('hinzufuegen');
     app.melde(ERFOLGSMELDUNG);
   });
 
