@@ -361,6 +361,7 @@ button.neben {
 
 .fest {
   position: absolute;
+  min-height: 44px; /* „.reihe > *“ nimmt ihn sonst weg */
   top: 0;
   right: 0;
   border: 0;
