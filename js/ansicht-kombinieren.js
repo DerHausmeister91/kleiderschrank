@@ -103,7 +103,7 @@ function baueAnsicht(app, teilId) {
       zeichne();
       sageAn();
       // die Reihe ist weg: weiter beim Knopf, der sie zurückholt
-      dazuKnoepfe.querySelector(`[data-art="${artVon(platz)}"]`).focus();
+      dazuKnoepfe.querySelector(`[data-art="${artVon(platz)}"]`).focus({ preventScroll: true });
     },
   })]));
   finde('.reihen').append(...REIHEN.map((platz) => reihen[platz].element));
@@ -193,6 +193,8 @@ function baueAnsicht(app, teilId) {
       dazu.add(platz);
       kombi = { ...kombi, [platz]: zufallsId(platz) };
       zeichne();
+      // der Knopf ist weg, wenn nichts mehr dazupasst: weiter in der neuen Reihe
+      if (knopf.hidden) reihen[platz].element.querySelector('.entfernen').focus({ preventScroll: true });
       sageAn();
     });
     dazuKnoepfe.append(knopf);

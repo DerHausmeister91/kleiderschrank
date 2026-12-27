@@ -147,6 +147,8 @@ test('vertauschte Accessoires sind dieselbe Kombination', () => {
   assert.ok(gleicheKombi(kombi, { ...kombi, Accessoire: 'a2', 'Accessoire 2': 'a1' }));
   assert.ok(!gleicheKombi(kombi, { ...kombi, 'Accessoire 2': null }));
   assert.ok(!gleicheKombi(kombi, { ...kombi, 'Accessoire 2': 'a3' }));
+  assert.ok(oft(() => wuerfle([k1, a1, a2, a3], kombi, nichts, ['Accessoire', 'Accessoire 2']))
+    .every((neu) => !gleicheKombi(neu, kombi)));
 });
 test('gezogen wird mit dem übergebenen Zufall', () => {
   assert.equal(wuerfle([o1, o2, u1], LEERE_KOMBI, nichts, [], () => 0.99).Oberteil, 'o2');
