@@ -1,5 +1,6 @@
-// Benutzte Namen nie ändern, sonst passen gespeicherte Sachen und Sicherungen nicht mehr. Neue gehen
-// (Farbe auch im Test ergänzen, Art braucht eine Reihe in ansicht-kombinieren.js), wert ist frei.
+// Benutzte Namen nie ändern, sonst passen gespeicherte Sachen und Sicherungen nicht mehr.
+// Neue Anlässe und Farben gehen (Farbe auch im Test ergänzen), „wert“ ist frei.
+// Eine neue Art braucht mehr: auch das Würfeln und das Kombinieren müssen sie kennen.
 export const ARTEN = ['Oberteil', 'Unterteil', 'Kleid', 'Jacke', 'Schuhe'];
 export const ANLAESSE = ['Alltag', 'Arbeit', 'Ausgehen', 'Sport', 'Festlich'];
 
