@@ -56,6 +56,7 @@ Die App läuft dann unter <http://localhost:8000>. Mit `?offline` am Ende der Ad
 | `manifest.webmanifest` | Name und Symbole für den Startbildschirm |
 | `icon.svg`, `icon-180.png`, `icon-512.png` | Symbole |
 | `test/` | automatische Tests |
+| `werkzeuge/fotos/` | Fotos am PC freistellen und vereinheitlichen, siehe `ANLEITUNG.md` dort (nicht Teil der App) |
 | `docs/` | Entwurf und Bauplan |
 | `package.json`, `package-lock.json` | das Kommando `npm test` und das Paket dafür |
 | `.github/workflows/test.yml` | startet die Tests auf GitHub |

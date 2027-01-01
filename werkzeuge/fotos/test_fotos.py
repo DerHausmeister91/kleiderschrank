@@ -1,0 +1,67 @@
+"""python -m unittest test_fotos   (braucht keine Modelle)"""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+import fotos
+
+
+def einstellungen(**eigene):
+    return fotos.STANDARD | eigene
+
+
+class Fotos(unittest.TestCase):
+    def test_unbekannte_einstellung_und_pfad_im_namen_werden_abgelehnt(self):
+        with tempfile.TemporaryDirectory() as ordner:
+            datei = Path(ordner) / 'a.json'
+            for inhalt in ({'bügeln': 1}, {'name': '../weg'}):
+                datei.write_text(json.dumps(inhalt), encoding='utf-8')
+                with self.assertRaises(ValueError):
+                    fotos.lade_einstellungen(datei)
+
+    def test_zwei_schuhe_bleiben_kruemel_nicht(self):
+        alpha = np.zeros((300, 300), np.float32)
+        alpha[100:200, 20:120] = alpha[100:200, 180:280] = alpha[10:15, 10:15] = 1
+        sauber = fotos.saeubere_maske(alpha)
+        self.assertEqual((sauber[150, 70], sauber[150, 230], sauber[12, 12]), (1, 1, 0))
+
+    def test_leeres_bild_meldet_fehler(self):
+        with self.assertRaises(ValueError):
+            fotos.saeubere_maske(np.zeros((50, 50), np.float32))
+
+    def test_muster_wird_erkannt_glatter_stoff_nicht(self):
+        innen = np.ones((400, 400), np.float32)
+        glatt = np.full((400, 400, 3), 120, np.uint8)
+        streifen = glatt.copy()
+        streifen[(np.arange(400) // 25) % 2 == 0] = (200, 40, 40)
+        self.assertFalse(fotos.ist_gemustert(fotos.nach_lab(glatt), innen))
+        self.assertTrue(fotos.ist_gemustert(fotos.nach_lab(streifen), innen))
+
+    def test_ergebnis_sitzt_mittig_und_fuellt_die_flaeche(self):
+        alpha = np.zeros((600, 500), np.float32)
+        alpha[50:450, 30:230] = 1
+        bild, _ = fotos.setze_ein(np.full((600, 500, 3), 90, np.float32), alpha, einstellungen())
+        ys, xs = np.where(bild[..., 3] > 128)
+        self.assertEqual(bild.shape, (fotos.AUSGABE, fotos.AUSGABE, 4))
+        self.assertAlmostEqual(ys.min() + ys.max(), fotos.AUSGABE, delta=4)
+        self.assertAlmostEqual(xs.min() + xs.max(), fotos.AUSGABE, delta=4)
+        self.assertAlmostEqual(np.ptp(ys), fotos.AUSGABE * fotos.FUELLUNG, delta=6)
+
+    def test_paare_kommen_auf_gleiche_hoehe(self):
+        paare = [[[100, 100], [300, 120]], [[100, 300], [300, 320]], [[120, 200], [280, 216]]]
+        zurueck = fotos.baue_verschiebung(einstellungen(paare=paare), (400, 400))
+        links, rechts = zurueck(np.array([[100.0, 110.0], [300.0, 110.0]]))
+        np.testing.assert_allclose(links, [100, 100], atol=1.5)
+        np.testing.assert_allclose(rechts, [300, 120], atol=1.5)
+
+    def test_drehen_geht_im_uhrzeigersinn(self):
+        zurueck = fotos.baue_verschiebung(einstellungen(drehen=90), (400, 400))
+        # was im Foto oben war, liegt danach rechts
+        np.testing.assert_allclose(zurueck(np.array([[300.0, 200.0]]))[0], [200, 100], atol=1e-6)
+
+
+if __name__ == '__main__':
+    unittest.main()

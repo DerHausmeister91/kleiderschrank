@@ -1,3 +1,12 @@
 .superpowers/
 kleiderschrank-sicherung-*.json
 node_modules/
+
+# Werkzeuge für Fotos: Modelle und Umgebung bleiben lokal, Fotos gehören nie hierher
+werkzeuge/fotos/modelle/
+.venv/
+__pycache__/
+Kleiderschrank-Fotos/
+1-original/
+2-fertig/
+3-pruefen/
