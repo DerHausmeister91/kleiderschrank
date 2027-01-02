@@ -79,8 +79,8 @@ Alle Angaben sind freiwillig. Koordinaten sind `[x, y]` aus dem Raster (Foto auf
 | `punkte` | Liste von `[von, nach]`: einzelne Punkte verschieben, `nach` gilt im geraden Bild |
 | `drehen` | Grad im Uhrzeigersinn, wenn nur Drehen reicht |
 | `muster` | `true` oder `false`, falls die Erkennung irrt |
-| `buegeln`, `licht` | 0 bis 1. Ohne Angabe 0.7 und 0.5, bei Muster 0 und 0.2 |
-| `knicke` | 0 bis 1, ohne Angabe 0. Glättet auch scharfe Falten, wirkt nur zusammen mit `buegeln`. Nur für einfarbige Teile: Nähte und Stoffstruktur werden schwächer, Kragen und Aufdruck deshalb mit `schutz` umranden |
+| `buegeln`, `licht` | 0 bis 1. Ohne Angabe 0.7 und 0.5, bei Muster 0 und 0.2. Mit `knicke` wird auch bei Muster gebügelt |
+| `knicke` | 0 bis 1, ohne Angabe 0. Glättet auch scharfe Falten, wirkt nicht bei `buegeln` 0. Nur für einfarbige Teile: Nähte und Stoffstruktur werden schwächer, Kragen und Aufdruck deshalb mit `schutz` umranden |
 | `neutral` | `true` nur bei Schwarz, Grau und Weiß: entfernt jeden Farbstich |
 | `helligkeit` | mittlere Helligkeit 0 bis 100. Schwarz: 15. Sonst weglassen, damit die Farbe echt bleibt |
 | `wand_neutral` | `false`, wenn der Hintergrund absichtlich farbig ist |
@@ -102,4 +102,4 @@ Beispiel:
 - Scharfe Knicke werden ohne `knicke` nur milder. Zuerst ein neues Foto empfehlen, `knicke` nur auf Wunsch einsetzen.
 - `paare` kann Karos und Streifen verziehen. Dort sparsam einsetzen, oft reicht `drehen`.
 - Weiße Teile vor weißer Wand: Umriss besonders genau ansehen, sonst neu vor farbigem Hintergrund fotografieren.
-- Der Ablauf ist an einem echten schwarzen Blazer erprobt, an anderen Teilen noch nicht.
+- Erprobt an Blazer, geripptem Top, Karojacke, gemustertem Rock, grauer Hose und weißem T-Shirt. `knicke` bisher nur an Top und T-Shirt.

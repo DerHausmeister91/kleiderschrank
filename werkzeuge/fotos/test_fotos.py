@@ -53,6 +53,26 @@ class Fotos(unittest.TestCase):
         self.assertLess(tiefe(100, knicke=1), 0.3 * tiefe(100))
         self.assertAlmostEqual(tiefe(200, knicke=1), tiefe(200), delta=1)
 
+    def test_knicke_gleicht_farbflecken_an_aber_nicht_im_schutz(self):
+        rgb = np.full((300, 300, 3), 120, np.float32)
+        rgb[140:160, 60:80] = rgb[140:160, 220:240] = (120, 120, 180)
+        e = einstellungen(buegeln=1, knicke=1, schutz=[[[150, 0], [299, 0], [299, 299], [150, 299]]])
+        b = fotos.nach_lab(fotos.glaette(rgb, np.ones((300, 300), np.float32), e, False))[..., 2]
+        self.assertGreater(b[150, 70], -5)
+        self.assertLess(b[150, 230], -25)
+
+    def test_knicke_mit_schutz_ueber_dem_ganzen_teil_laesst_das_bild_heil(self):
+        rgb = np.full((100, 100, 3), 120, np.float32)
+        e = einstellungen(knicke=1, schutz=[[[0, 0], [99, 0], [99, 99], [0, 99]]])
+        np.testing.assert_allclose(fotos.glaette(rgb, np.ones((100, 100), np.float32), e, False), rgb, atol=2)
+
+    def test_knicke_wirkt_auch_wenn_falten_als_muster_gelten(self):
+        rgb = np.full((300, 300, 3), 120, np.float32)
+        rgb[:, 99:102] = 70
+        alpha = np.ones((300, 300), np.float32)
+        ohne, mit = (fotos.glaette(rgb, alpha, einstellungen(knicke=k), True) for k in (0, 1))
+        self.assertGreater(mit[150, 100].mean(), ohne[150, 100].mean() + 20)
+
     def test_ergebnis_sitzt_mittig_und_fuellt_die_flaeche(self):
         alpha = np.zeros((600, 500), np.float32)
         alpha[50:450, 30:230] = 1

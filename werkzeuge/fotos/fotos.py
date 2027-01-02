@@ -52,7 +52,7 @@ STANDARD = {
     'punkte': [],          # [[von, nach], ...] einzelne Punkte verschieben
     'drehen': 0,           # Grad im Uhrzeigersinn
     'muster': None,        # true/false, sonst automatisch erkannt
-    'buegeln': None,       # 0 bis 1, sonst 0.7 (bei Muster 0)
+    'buegeln': None,       # 0 bis 1, sonst 0.7 (bei Muster ohne knicke 0)
     'knicke': 0,           # 0 bis 1: auch scharfe Falten glätten, nur einfarbige Teile
     'licht': None,         # 0 bis 1, sonst 0.5 (bei Muster 0.2)
     'neutral': False,      # true bei Schwarz, Grau, Weiß: Farbstich ganz entfernen
@@ -228,7 +228,7 @@ def glaette(rgb, alpha, e, gemustert):
     alt = l.copy()
     mittel = float(np.median(l[innen > 0]))
     licht = e['licht'] if e['licht'] is not None else (0.2 if gemustert else 0.5)
-    buegeln = e['buegeln'] if e['buegeln'] is not None else (0 if gemustert else 0.7)
+    buegeln = e['buegeln'] if e['buegeln'] is not None else (0 if gemustert and not e['knicke'] else 0.7)
 
     l = l - licht * (weich(l, innen, 130) - mittel)
 
@@ -251,7 +251,7 @@ def glaette(rgb, alpha, e, gemustert):
         fein = l - weich(l, stoff, 6)
         gross = weich(l, stoff, 95)
         glatt = gross + (1 - buegeln) * (l - fein - gross) + fein
-        if e['knicke']:
+        if e['knicke'] and stoff.any():
             struktur = l - weich(l, stoff, 2)
             grenze = max(2 * float(np.median(np.abs(struktur[stoff > 0]))), 0.1)
             struktur = grenze * np.tanh(struktur / grenze)  # Gewebe bleibt, hohe Knickkanten nicht
@@ -371,7 +371,7 @@ def bearbeite(rgb, e, freisteller, hole_ergaenzer):
     innen = (alpha > 0.9).astype(np.float32)
     gemustert = e['muster'] if e['muster'] is not None else ist_gemustert(nach_lab(bild), innen)
     if gemustert and e['muster'] is None:
-        hinweise.append('Muster vermutet, nicht gebügelt')
+        hinweise.append('Muster vermutet' + ('' if e['buegeln'] or e['knicke'] else ', nicht gebügelt'))
     if e['fussel'] and not gemustert:
         bild = entferne_fussel(bild, alpha)
     bild = glaette(bild, alpha, e, gemustert)
