@@ -40,6 +40,19 @@ class Fotos(unittest.TestCase):
         self.assertFalse(fotos.ist_gemustert(fotos.nach_lab(glatt), innen))
         self.assertTrue(fotos.ist_gemustert(fotos.nach_lab(streifen), innen))
 
+    def test_knicke_glaettet_falten_aber_nicht_den_schutz(self):
+        rgb = np.full((300, 300, 3), 120, np.float32)
+        rgb += np.random.default_rng(1).normal(0, 2, (300, 300, 1))
+        rgb[:, 99:102] = rgb[:, 199:202] = 70  # zwei gleiche Knicke, der rechte liegt im Schutz
+        schutz = [[[150, 0], [299, 0], [299, 299], [150, 299]]]
+
+        def tiefe(x, **e):
+            e = einstellungen(buegeln=1, licht=0, schutz=schutz, **e)
+            l = fotos.nach_lab(fotos.glaette(rgb, np.ones((300, 300), np.float32), e, False))[..., 0]
+            return float(np.median(l[:, x + 20]) - np.median(l[:, x]))
+        self.assertLess(tiefe(100, knicke=1), 0.3 * tiefe(100))
+        self.assertAlmostEqual(tiefe(200, knicke=1), tiefe(200), delta=1)
+
     def test_ergebnis_sitzt_mittig_und_fuellt_die_flaeche(self):
         alpha = np.zeros((600, 500), np.float32)
         alpha[50:450, 30:230] = 1

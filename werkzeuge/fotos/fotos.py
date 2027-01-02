@@ -53,6 +53,7 @@ STANDARD = {
     'drehen': 0,           # Grad im Uhrzeigersinn
     'muster': None,        # true/false, sonst automatisch erkannt
     'buegeln': None,       # 0 bis 1, sonst 0.7 (bei Muster 0)
+    'knicke': 0,           # 0 bis 1: auch scharfe Falten glätten, nur einfarbige Teile
     'licht': None,         # 0 bis 1, sonst 0.5 (bei Muster 0.2)
     'neutral': False,      # true bei Schwarz, Grau, Weiß: Farbstich ganz entfernen
     'helligkeit': None,    # mittlere Helligkeit 0 bis 100, sonst unverändert
@@ -244,10 +245,20 @@ def glaette(rgb, alpha, e, gemustert):
 
     if buegeln:
         schutz = flaeche(l.shape, e['schutz'] + ([e['futter']] if e['futter'] else []))
+        # geschützte Aufdrucke dürfen bei knicke nicht auf den Stoff daneben abfärben
+        stoff = innen * (schutz == 0) if e['knicke'] else innen
         schutz = cv2.GaussianBlur((schutz > 0).astype(np.float32), (0, 0), 10)
-        fein = l - weich(l, innen, 6)
-        gross = weich(l, innen, 95)
+        fein = l - weich(l, stoff, 6)
+        gross = weich(l, stoff, 95)
         glatt = gross + (1 - buegeln) * (l - fein - gross) + fein
+        if e['knicke']:
+            struktur = l - weich(l, stoff, 2)
+            grenze = max(2 * float(np.median(np.abs(struktur[stoff > 0]))), 0.1)
+            struktur = grenze * np.tanh(struktur / grenze)  # Gewebe bleibt, hohe Knickkanten nicht
+            glatt += e['knicke'] * (struktur - fein)
+            for k in (1, 2):  # Falten schimmern auch farbig
+                farbe = lab[..., k]
+                lab[..., k] = farbe + e['knicke'] * (1 - schutz) * (weich(farbe, stoff, 95) - farbe)
         l = l * schutz + glatt * (1 - schutz)
 
     if e['helligkeit'] is not None:
